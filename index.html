@@ -961,6 +961,117 @@
         function normText(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
         // ==========================================
+        // 1b. KLIEN SUPABASE (hanya kunci publik; lihat config.js)
+        // ==========================================
+        const SB = { configured: false, client: null, loading: null, error: '' };
+
+        function sbDecodeJwtRole(k) {
+            try {
+                const part = String(k).split('.')[1];
+                if (!part) return '';
+                const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+                return String((JSON.parse(json) || {}).role || '');
+            } catch (e) { return ''; }
+        }
+        // Menolak kunci rahasia agar tidak pernah dipakai (dan tidak pernah dikirim) dari browser.
+        function sbKeyIsForbidden(k) {
+            const key = String(k || '');
+            return /^sb_secret_/i.test(key) || sbDecodeJwtRole(key) === 'service_role';
+        }
+        function sbReadConfig() {
+            const c = (window.APP_CONFIG && typeof window.APP_CONFIG === 'object') ? window.APP_CONFIG : {};
+            return {
+                url: String(c.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+                key: String(c.SUPABASE_ANON_KEY || '').trim(),
+                jsVersion: String(c.SUPABASE_JS_VERSION || '').trim(),
+                jsSri: String(c.SUPABASE_JS_SRI || '').trim()
+            };
+        }
+        // Dinilai sinkron saat start: true bila config terisi dan layak dipakai.
+        function sbEvaluateConfig() {
+            const c = sbReadConfig();
+            SB.configured = false; SB.error = '';
+            if (!c.url && !c.key) return false;                       // kosong = perilaku lama (tanpa Supabase)
+            if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url)) { SB.error = 'SUPABASE_URL tidak valid'; return false; }
+            if (!c.key) { SB.error = 'SUPABASE_ANON_KEY kosong'; return false; }
+            if (sbKeyIsForbidden(c.key)) { SB.error = 'kunci rahasia terdeteksi di config.js, ditolak'; console.error('[Supabase] ' + SB.error); return false; }
+            if (!/^\d+\.\d+\.\d+$/.test(c.jsVersion)) { SB.error = 'SUPABASE_JS_VERSION tidak valid'; return false; }
+            if (!/^sha(256|384|512)-[A-Za-z0-9+\/]+={0,2}$/.test(c.jsSri)) { SB.error = 'SUPABASE_JS_SRI kosong atau tidak valid'; return false; }
+            SB.configured = true;
+            return true;
+        }
+        function sbLoadLibrary(c) {
+            if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve();
+            return new Promise((resolve, reject) => {
+                const el = document.createElement('script');
+                el.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + c.jsVersion + '/dist/umd/supabase.js';
+                el.integrity = c.jsSri;
+                el.crossOrigin = 'anonymous';
+                el.onload = () => resolve();
+                el.onerror = () => reject(new Error('pustaka supabase-js gagal dimuat (jaringan atau SRI tidak cocok)'));
+                document.head.appendChild(el);
+            });
+        }
+        // Mengembalikan klien, atau null bila tidak dikonfigurasi/gagal. Aman dipanggil berulang.
+        function sbGetClient() {
+            if (SB.client) return Promise.resolve(SB.client);
+            if (!SB.configured) return Promise.resolve(null);
+            if (!SB.loading) {
+                const c = sbReadConfig();
+                SB.loading = sbLoadLibrary(c).then(() => {
+                    if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('pustaka supabase-js tidak tersedia');
+                    SB.client = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true } });
+                    return SB.client;
+                }).catch(err => {
+                    SB.error = String(err && err.message || err);
+                    console.warn('[Supabase] ' + SB.error);
+                    SB.loading = null;
+                    return null;
+                });
+            }
+            return SB.loading;
+        }
+        // Baca publik: hanya view public_reports (hanya laporan Verified, kolom aman).
+        async function sbFetchPublicReports() {
+            const client = await sbGetClient();
+            if (!client) throw new Error('klien Supabase tidak tersedia');
+            const { data, error } = await client.from('public_reports')
+                .select('id,region,district,location_general,incident_type,app_name,service_category,lat,lng,incident_at,verified_at,story,loss_amount')
+                .order('verified_at', { ascending: false })
+                .limit(500);
+            if (error) throw new Error(error.message || 'galat Supabase');
+            return Array.isArray(data) ? data : [];
+        }
+        function mapPublicReport(row) {
+            if (!row || typeof row !== 'object') return null;
+            const id = safeId(row.id);
+            if (!id) return null;
+            let ts = new Date(row.incident_at || row.verified_at).getTime();
+            if (!Number.isFinite(ts)) ts = new Date(row.verified_at).getTime();
+            if (!Number.isFinite(ts)) ts = Date.now();
+            const service = clean(row.service_category || row.incident_type, 60) || 'Food COD Fiktif';
+            const loss = Number(row.loss_amount) || 0;
+            return normalizeReport({
+                v: 2, id, source: 'supabase',
+                city: row.region, kecamatan: row.district,
+                app: row.app_name, service,
+                risk: (loss >= 100000 || service === 'Minta Top-Up / Pulsa') ? 'Tinggi' : 'Sedang',
+                location: row.location_general, modus: row.story, account: '',
+                loss, lat: safeNum(row.lat), lng: safeNum(row.lng), ts,
+                confirmations: 1,
+                status: 'Terverifikasi',   // view publik hanya berisi laporan Verified
+                synced: true, fromServer: true
+            });
+        }
+        function backendName() {
+            const p = [];
+            if (SB.configured) p.push('Supabase');
+            if (state.gasUrl) p.push('Sheets');
+            return p.join(' + ');
+        }
+        sbEvaluateConfig();
+
+        // ==========================================
         // 2. DATA & KONSTANTA MALANG RAYA
         // ==========================================
         const MALANG_REGIONS = ['Semua Malang Raya', 'Kota Malang', 'Kabupaten Malang', 'Kota Batu'];
@@ -1075,7 +1186,7 @@
                 service: clean(r.service, 60) || 'Food COD Fiktif',
                 risk: r.risk === 'Tinggi' ? 'Tinggi' : 'Sedang',
                 location: clean(r.location, 160) || 'Lokasi dilaporkan driver',
-                modus: clean(r.modus, 600) || 'Order mencurigakan',
+                modus: clean(r.modus, 700) || 'Order mencurigakan',
                 account: clean(r.account, 60),
                 loss: Math.max(0, loss),
                 lat, lng, ts,
@@ -1083,6 +1194,7 @@
                 status: clean(r.status, 30) || 'Menunggu Validasi',
                 synced: r.synced === true,
                 fromServer: r.fromServer === true,
+                source: r.source === 'supabase' ? 'supabase' : 'gas',
                 mine: state.myIds.has(id)
             };
         }
@@ -1230,7 +1342,7 @@
             if (connected) {
                 if (headerBadge) {
                     headerBadge.className = base + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span> Online Sheets' + escapeHtml(suffix);
+                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span> Online ' + escapeHtml(backendName() || 'Sheets') + escapeHtml(suffix);
                 }
                 if (settingsBadge) {
                     settingsBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400';
@@ -1239,11 +1351,11 @@
             } else {
                 if (headerBadge) {
                     headerBadge.className = base + 'bg-amber-500/20 text-amber-300 border-amber-500/30';
-                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span> ' + (state.gasUrl ? 'Offline' : 'Mode Lokal') + escapeHtml(suffix);
+                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span> ' + (backendName() ? 'Offline' : 'Mode Lokal') + escapeHtml(suffix);
                 }
                 if (settingsBadge) {
                     settingsBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400';
-                    settingsBadge.textContent = state.gasUrl ? 'Offline / Gagal Konek' : 'Mode Lokal';
+                    settingsBadge.textContent = backendName() ? 'Offline / Gagal Konek' : 'Mode Lokal';
                 }
             }
             const banner = document.getElementById('local-banner');
@@ -1317,49 +1429,72 @@
         }
 
         let syncing = false;
+        // Sumber baca: Supabase (view public_reports) dan/atau Google Apps Script (data lama, hanya baca
+        // sampai migrasi Fase 6). Bila satu sumber gagal, data terakhir dari sumber itu dipertahankan.
         async function syncFromDatabase(showFeedback) {
             const url = state.gasUrl;
-            if (!url) {
+            const useSb = SB.configured;
+            if (!url && !useSb) {
                 updateConnectionBadges(false);
-                if (showFeedback) showToast('URL database belum diisi. Buka Setelan untuk menghubungkan.', 'warning');
+                if (showFeedback) showToast('Database belum dihubungkan. Buka Setelan untuk menghubungkan.', 'warning');
                 return;
             }
             if (syncing) return;
             syncing = true;
             try {
-                if (showFeedback) showToast('Menyinkronkan dengan Google Sheets...', 'info');
-                await flushOutbox();
-                const response = await fetch(url + '?v=2', { method: 'GET' });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const data = await response.json();
-                if (!data || data.status !== 'ok') throw new Error('Respons tidak valid');
+                if (showFeedback) showToast('Menyinkronkan data...', 'info');
+                let gasReports = null, sbReports = null;
 
-                applyConfig(data.config);
-                const serverReports = (Array.isArray(data.laporan) ? data.laporan : []).map(mapSheetReport).filter(Boolean);
-                const serverIds = new Set(serverReports.map(r => r.id));
+                if (url) {
+                    try {
+                        await flushOutbox();
+                        const response = await fetch(url + '?v=2', { method: 'GET' });
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        const data = await response.json();
+                        if (!data || data.status !== 'ok') throw new Error('Respons tidak valid');
+                        applyConfig(data.config);
+                        gasReports = (Array.isArray(data.laporan) ? data.laporan : []).map(mapSheetReport).filter(Boolean);
+                        const serverPanti = (Array.isArray(data.panti) ? data.panti : []).map(mapSheetPanti).filter(Boolean);
+                        const pantiIds = new Set(serverPanti.map(p => p.id));
+                        const pantiKeep = state.pantiList.filter(p => !p.fromServer && !pantiIds.has(p.id));
+                        state.pantiList = serverPanti.concat(pantiKeep);
+                        savePanti();
+                    } catch (err) { gasReports = null; console.warn('Sync Apps Script gagal:', err); }
+                }
+                if (useSb) {
+                    try { sbReports = (await sbFetchPublicReports()).map(mapPublicReport).filter(Boolean); }
+                    catch (err) { sbReports = null; console.warn('Sync Supabase gagal:', err); }
+                }
+                const gasOk = gasReports !== null, sbOk = sbReports !== null;
+                if (!gasOk && !sbOk) throw new Error('semua sumber gagal');
+
+                const prevServer = state.reports.filter(r => r.fromServer);
+                const gasList = !url ? [] : (gasOk ? gasReports : prevServer.filter(r => r.source !== 'supabase'));
+                const sbList = !useSb ? [] : (sbOk ? sbReports : prevServer.filter(r => r.source === 'supabase'));
+                // Supabase menang bila id sama; urutan: Supabase dulu, lalu data lama.
+                const byId = new Map();
+                sbList.concat(gasList).forEach(r => { if (!byId.has(r.id)) byId.set(r.id, r); });
+                const serverReports = [...byId.values()];
                 const queued = outboxIds();
-                // laporan lokal yang belum terkonfirmasi server tetap dipertahankan; yang sudah ada di server diganti versi server
-                const localKeep = state.reports.filter(r => r.synced === false && !serverIds.has(r.id));
+                // laporan lokal yang belum terkonfirmasi server tetap dipertahankan
+                const localKeep = state.reports.filter(r => r.synced === false && !byId.has(r.id));
                 serverReports.forEach(r => { r.mine = state.myIds.has(r.id); });
                 state.reports = serverReports.concat(localKeep);
-                serverReports.forEach(r => { if (!queued.has(r.id)) lpDeletePhotos(r.id); });
+                if (gasOk) gasReports.forEach(r => { if (!queued.has(r.id)) lpDeletePhotos(r.id); });
                 saveReports();
-
-                const serverPanti = (Array.isArray(data.panti) ? data.panti : []).map(mapSheetPanti).filter(Boolean);
-                const pantiIds = new Set(serverPanti.map(p => p.id));
-                const pantiKeep = state.pantiList.filter(p => !p.fromServer && !pantiIds.has(p.id));
-                state.pantiList = serverPanti.concat(pantiKeep);
-                savePanti();
 
                 updateConnectionBadges(true);
                 updateOutboxBadge();
                 updateStats(); renderReportsFeed(); renderPantiList();
                 if (state.markersLayer) renderMapMarkers();
-                if (showFeedback) showToast('Berhasil sinkron dengan Google Sheets.', 'success');
+                if (showFeedback) {
+                    if ((url && !gasOk) || (useSb && !sbOk)) showToast('Sebagian sumber data gagal dimuat. Data terakhir dipertahankan.', 'warning');
+                    else showToast('Berhasil sinkron (' + backendName() + ').', 'success');
+                }
             } catch (err) {
                 console.warn('Sync gagal, memakai cache lokal:', err);
                 updateConnectionBadges(false);
-                if (showFeedback) showToast('Gagal terhubung ke Apps Script. Periksa URL dan akses "Siapa saja".', 'warning');
+                if (showFeedback) showToast('Gagal terhubung ke server. Memakai data tersimpan.', 'warning');
             } finally { syncing = false; }
         }
 
@@ -1510,11 +1645,11 @@
 
             window.addEventListener('hashchange', handleHashChange);
             window.addEventListener('online', () => { syncFromDatabase(false); });
-            document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderReportsFeed(); if (state.gasUrl) syncFromDatabase(false); } });
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderReportsFeed(); if (backendName()) syncFromDatabase(false); } });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMapPinModal(); closeFlagModal(); } });
-            setInterval(() => { if (!document.hidden && state.gasUrl) syncFromDatabase(false); }, 300000);
+            setInterval(() => { if (!document.hidden && backendName()) syncFromDatabase(false); }, 300000);
 
-            if (state.gasUrl) syncFromDatabase(false); else updateConnectionBadges(false);
+            if (backendName()) syncFromDatabase(false); else updateConnectionBadges(false);
 
             if ('serviceWorker' in navigator && location.protocol === 'https:') {
                 navigator.serviceWorker.register('sw.js').catch(() => { });
@@ -1625,7 +1760,7 @@
             updateStats(); renderReportsFeed(); renderPantiList(); updateOutboxBadge();
             if (state.markersLayer) renderMapMarkers();
             showToast('Data lokal dihapus.', 'info');
-            if (state.gasUrl) syncFromDatabase(false);
+            if (backendName()) syncFromDatabase(false);
         }
 
         async function downloadStandaloneHtml() {
@@ -2645,7 +2780,7 @@
                 }
                 renderAdminReports();
                 showToast('Status laporan diperbarui.', 'success');
-                if (state.gasUrl) syncFromDatabase(false);
+                if (backendName()) syncFromDatabase(false);
             } catch (e) { if (!isSilentAdminError(e)) showToast('Gagal terhubung ke server.', 'warning'); }
         }
 
@@ -2680,7 +2815,7 @@
                 if (p) p.status = status;
                 renderAdminPanti();
                 showToast('Status panti diperbarui.', 'success');
-                if (state.gasUrl) syncFromDatabase(false);
+                if (backendName()) syncFromDatabase(false);
             } catch (e) { if (!isSilentAdminError(e)) showToast('Gagal terhubung ke server.', 'warning'); }
         }
 
