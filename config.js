@@ -12,5 +12,5 @@ window.APP_CONFIG = {
   // Pustaka klien dimuat dari CDN dengan versi dipatok dan pemeriksaan integritas (SRI).
   // Tanpa SRI yang cocok, pustaka tidak dimuat. Cara mengisi: lihat PANDUAN_DEPLOY.md.
   SUPABASE_JS_VERSION: "2.45.4",
-  SUPABASE_JS_SRI: ""      // contoh: sha384-xxxxxxxx...
+  SUPABASE_JS_SRI: "sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"      // contoh: sha384-xxxxxxxx...
 };
