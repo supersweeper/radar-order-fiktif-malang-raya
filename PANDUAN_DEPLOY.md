@@ -53,8 +53,20 @@ reset role;
 - Memeriksa status: `select enabled, reason, changed_at from private.system_flags;` (SQL Editor) atau `public.verification_mode()` (petugas).
 - Uji: `bash supabase/tests/run.sh` (tahap 8 di `supabase/tests/80_stage8.test.sql`). Belum dijalankan di Supabase asli.
 
-## Status saat ini (Fase 0)
-Frontend belum terhubung ke Supabase. Mode lokal (LocalStorage) dan Google Apps Script masih berjalan, dengan perubahan:
+## Menghubungkan frontend ke Supabase (Fase 2, tahap 2A)
+Frontend membaca laporan Terverifikasi dari view `public_reports` bila `config.js` terisi. Kosong = perilaku lama (hanya Apps Script/lokal).
+1. Dashboard Supabase, tombol **Connect** atau **Project Settings → API Keys**: salin **Project URL** dan **Publishable key** (`sb_publishable_...` atau kunci `anon`). **Jangan** salin `secret`/`service_role`: kode menolaknya.
+2. Isi `SRI` pustaka klien. Hitung langsung dari file CDN (Windows, buka cmd lalu tempel SATU baris ini):
+```
+powershell -NoProfile -Command "$b=(New-Object Net.WebClient).DownloadData('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'); 'sha384-'+[Convert]::ToBase64String([Security.Cryptography.SHA384]::Create().ComputeHash($b))"
+```
+   Hasilnya berawalan `sha384-`; salin seluruhnya ke `SUPABASE_JS_SRI`. Ganti versi hanya bersama SRI-nya (ubah versi di URL dan di `SUPABASE_JS_VERSION`).
+3. Edit `config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_JS_SRI`), commit, tunggu GitHub Pages memperbarui situs.
+4. Di Supabase **Authentication → URL Configuration**: Site URL dan Redirect URLs ke alamat GitHub Pages situs.
+Gejala bila salah: lencana header tetap "Online Sheets" saja dan konsol browser menampilkan pesan `[Supabase] ...` yang menyebut sebabnya.
+
+## Status saat ini (Fase 0 dan 2A)
+Frontend baru MEMBACA dari Supabase (feed publik, bila `config.js` lengkap); pelaporan, panti, dan admin PIN masih lewat Apps Script/lokal. Mode lokal (LocalStorage) dan Google Apps Script masih berjalan, dengan perubahan:
 - Hanya laporan berstatus **Terverifikasi** yang tampil di feed, statistik, dan peta.
 - Laporan tanpa GPS/pin tidak muncul di peta (koordinat tidak lagi diacak).
 - Tombol "Valid (+1)" anonim dihapus.
