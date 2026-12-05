@@ -226,7 +226,7 @@ Setiap butir punya **default yang akan saya pakai** bila Anda cukup menjawab "se
 | D3 | Kolom publik di `public_reports` | Semua yang tertulis di Bagian 6 **termasuk `story` dan `loss_amount`** (sama dengan tampilan aplikasi sekarang). Risiko: kronologi bisa memuat data pribadi; mitigasinya panduan di formulir. |
 | D4 | Saat keberatan diperiksa, apakah laporan tetap tampil publik? | **Tetap tampil** sampai moderator mengubah status. |
 | D5 | Kapan verifier boleh membuka file bukti? | **Setelah** `start_review` pada laporan itu (hak akses paling sempit). |
-| D6 | Model peran | **Satu peran aktif per orang.** Admin Utama tidak otomatis boleh memverifikasi/memoderasi; hak diberikan per aksi sesuai SRS Bab III. Admin Utama pertama dibuat lewat SQL oleh pemilik proyek. |
+| D6 | Model peran | **Satu peran aktif per orang.** Admin Utama tidak otomatis boleh memverifikasi/memoderasi; hak diberikan per aksi sesuai SRS Bab III. Admin Utama pertama dibuat lewat SQL oleh pemilik proyek. | **REVISI (migrasi 0009, keputusan pemilik repo, SEMENTARA):** Admin Utama boleh memeriksa dan memutuskan laporan saat saklar `admin_utama_may_verify` menyala (default mati; lihat `PANDUAN_DEPLOY.md`). Pemisahan tugas bagi peran lain tidak berubah.
 | D7 | "Verifier yang tidak terlibat" pada banding | Bukan: moderator/pengusul/penyetuju sanksi, peserta forum yang memutus sanksi itu, dan verifier yang memeriksa laporan dasar sanksi. |
 | D8 | Penutupan forum tanpa kuorum | Forum dapat ditutup setelah **semua peserta berhak** memberi suara atau abstain; suara tidak bisa diubah setelah dikirim. |
 | D9 | Batas teknis (dapat dikonfigurasi) | `story` 20–700 karakter; bukti **JPEG/PNG/WebP, maks. 5 MB**; signed URL **5 menit**. |
