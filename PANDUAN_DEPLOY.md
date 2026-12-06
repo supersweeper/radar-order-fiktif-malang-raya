@@ -65,8 +65,15 @@ powershell -NoProfile -Command "$b=(New-Object Net.WebClient).DownloadData('http
 4. Di Supabase **Authentication → URL Configuration**: Site URL dan Redirect URLs ke alamat GitHub Pages situs.
 Gejala bila salah: lencana header tetap "Online Sheets" saja dan konsol browser menampilkan pesan `[Supabase] ...` yang menyebut sebabnya.
 
-## Status saat ini (Fase 0 dan 2A)
-Frontend baru MEMBACA dari Supabase (feed publik, bila `config.js` lengkap); pelaporan, panti, dan admin PIN masih lewat Apps Script/lokal. Mode lokal (LocalStorage) dan Google Apps Script masih berjalan, dengan perubahan:
+## Akun pengguna (Fase 2, tahap 2B)
+Halaman **Akun** (`#/akun`, ikon orang di header) tampil bila Supabase terkonfigurasi. Atur di dashboard Supabase:
+1. **Authentication → Sign In / Providers → Email**: *Confirm email* **aktif** (SRS mewajibkan verifikasi email sebelum mengirim laporan; database juga menolak kiriman dari email belum terverifikasi). *Minimum password length* **8** atau lebih.
+2. **Authentication → URL Configuration**: Site URL dan Redirect URLs sudah diisi (lihat bagian Supabase di atas); tautan email kembali ke alamat situs tanpa `#`.
+3. **Batas email:** SMTP bawaan Supabase hanya mengirim beberapa email per jam untuk seluruh proyek, jadi pendaftaran, verifikasi ulang, dan atur ulang sandi bisa tertahan ("Terlalu banyak percobaan"). Untuk pemakaian nyata, pasang SMTP kustom di **Authentication → Emails → SMTP Settings** (penyedia email transaksional mana pun).
+4. Akun pertama Admin Utama tetap dibuat sesuai bagian bootstrap di atas.
+
+## Status saat ini (Fase 0, 2A, 2B)
+Frontend MEMBACA dari Supabase (feed publik) dan punya halaman Akun (daftar, masuk, keluar, lupa sandi) bila `config.js` lengkap; pelaporan, panti, dan admin PIN masih lewat Apps Script/lokal. Mode lokal (LocalStorage) dan Google Apps Script masih berjalan, dengan perubahan:
 - Hanya laporan berstatus **Terverifikasi** yang tampil di feed, statistik, dan peta.
 - Laporan tanpa GPS/pin tidak muncul di peta (koordinat tidak lagi diacak).
 - Tombol "Valid (+1)" anonim dihapus.

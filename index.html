@@ -181,6 +181,10 @@
                         <a href="#/panti" onclick="navigateTo('#/panti'); return false;" aria-label="Daripada dibuang, sedekahin aja" class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition active:scale-95">
                             <i data-lucide="heart-handshake" class="w-4 h-4"></i>
                         </a>
+                        <a id="account-header-btn" href="#/akun" onclick="navigateTo('#/akun'); return false;" aria-label="Akun" class="hidden relative p-2.5 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 border border-sky-500/20 transition active:scale-95">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span id="account-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900"></span>
+                        </a>
                         <a id="admin-header-btn" href="#/admin" onclick="navigateTo('#/admin'); return false;" aria-label="Panel admin" class="hidden p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition active:scale-95">
                             <i data-lucide="shield" class="w-4 h-4"></i>
                         </a>
@@ -728,6 +732,78 @@
                 </section>
 
                 <!-- ===== VIEW: ADMIN ===== -->
+                <!-- ===== VIEW: AKUN (Supabase Auth) ===== -->
+                <section id="view-account" class="hidden p-4 space-y-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Akun</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Akun dibutuhkan untuk mengirim laporan. Memeriksa risiko dan melihat laporan tetap bisa tanpa akun.</p>
+                    </div>
+
+                    <div id="acc-unavailable" class="hidden rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3">
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">Layanan akun belum tersedia.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Pengelola belum menghubungkan aplikasi ke Supabase. Aplikasi tetap bisa dipakai tanpa akun.</p>
+                    </div>
+
+                    <div id="acc-guest" class="hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80">
+                            <button type="button" id="acc-tab-signin" onclick="accShowForm('signin')" class="py-2 rounded-lg text-xs font-extrabold">Masuk</button>
+                            <button type="button" id="acc-tab-signup" onclick="accShowForm('signup')" class="py-2 rounded-lg text-xs font-extrabold">Daftar</button>
+                        </div>
+
+                        <form id="acc-form-signin" onsubmit="accSignIn(event)" class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3" autocomplete="on" novalidate>
+                            <div><label for="acc-signin-email" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                                <input type="email" id="acc-signin-email" required maxlength="254" autocomplete="email" inputmode="email" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <div><label for="acc-signin-pass" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Sandi</label>
+                                <input type="password" id="acc-signin-pass" required maxlength="72" autocomplete="current-password" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <p id="acc-signin-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                            <button type="submit" id="acc-signin-btn" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-sm font-extrabold transition active:scale-[0.99]">Masuk</button>
+                            <button type="button" onclick="accShowForm('forgot')" class="w-full text-[11px] font-bold text-sky-600 dark:text-sky-400 underline">Lupa sandi?</button>
+                        </form>
+
+                        <form id="acc-form-signup" onsubmit="accSignUp(event)" class="hidden rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3" autocomplete="on" novalidate>
+                            <div><label for="acc-signup-email" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                                <input type="email" id="acc-signup-email" required maxlength="254" autocomplete="email" inputmode="email" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <div><label for="acc-signup-pass" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Sandi (minimal 8 karakter, ada huruf dan angka)</label>
+                                <input type="password" id="acc-signup-pass" required maxlength="72" autocomplete="new-password" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <div><label for="acc-signup-pass2" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Ulangi sandi</label>
+                                <input type="password" id="acc-signup-pass2" required maxlength="72" autocomplete="new-password" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <p id="acc-signup-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                            <button type="submit" id="acc-signup-btn" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-sm font-extrabold transition active:scale-[0.99]">Daftar</button>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Kami mengirim tautan verifikasi ke email Anda. Akun baru baru bisa mengirim laporan setelah email diverifikasi. Email tidak ditampilkan ke driver lain.</p>
+                        </form>
+
+                        <form id="acc-form-forgot" onsubmit="accForgot(event)" class="hidden rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3" autocomplete="on" novalidate>
+                            <div><label for="acc-forgot-email" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Email akun</label>
+                                <input type="email" id="acc-forgot-email" required maxlength="254" autocomplete="email" inputmode="email" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                            <p id="acc-forgot-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                            <button type="submit" id="acc-forgot-btn" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-sm font-extrabold transition active:scale-[0.99]">Kirim tautan atur ulang sandi</button>
+                            <button type="button" onclick="accShowForm('signin')" class="w-full text-[11px] font-bold text-sky-600 dark:text-sky-400 underline">Kembali ke Masuk</button>
+                        </form>
+                    </div>
+
+                    <div id="acc-user" class="hidden rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">Masuk sebagai</div>
+                        <div id="acc-user-email" class="text-sm font-extrabold text-slate-900 dark:text-white break-all"></div>
+                        <div id="acc-user-verified" class="text-[11px] font-bold"></div>
+                        <div id="acc-unverified-box" class="hidden space-y-2">
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">Email belum diverifikasi. Buka tautan di email Anda (cek juga folder spam). Sebelum itu laporan belum bisa dikirim.</p>
+                            <button type="button" id="acc-resend-btn" onclick="accResend()" class="w-full py-2.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-extrabold">Kirim ulang email verifikasi</button>
+                        </div>
+                        <p id="acc-user-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                        <button type="button" onclick="accSignOut()" class="w-full py-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-sm font-extrabold">Keluar</button>
+                    </div>
+
+                    <form id="acc-recovery" onsubmit="accSetNewPassword(event)" class="hidden rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-3" autocomplete="on" novalidate>
+                        <p class="text-sm font-extrabold text-slate-900 dark:text-white">Buat sandi baru</p>
+                        <div><label for="acc-new-pass" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Sandi baru (minimal 8 karakter, ada huruf dan angka)</label>
+                            <input type="password" id="acc-new-pass" required maxlength="72" autocomplete="new-password" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                        <div><label for="acc-new-pass2" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Ulangi sandi baru</label>
+                            <input type="password" id="acc-new-pass2" required maxlength="72" autocomplete="new-password" class="w-full px-3 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></div>
+                        <p id="acc-recovery-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                        <button type="submit" id="acc-recovery-btn" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-sm font-extrabold transition active:scale-[0.99]">Simpan sandi baru</button>
+                    </form>
+                </section>
+
                 <section id="view-admin" class="hidden p-4 space-y-4">
 
                     <div id="admin-login-box" class="space-y-4">
@@ -963,7 +1039,7 @@
         // ==========================================
         // 1b. KLIEN SUPABASE (hanya kunci publik; lihat config.js)
         // ==========================================
-        const SB = { configured: false, client: null, loading: null, error: '' };
+        const SB = { configured: false, client: null, loading: null, error: '', lastOk: null, gasLastOk: null };
 
         function sbDecodeJwtRole(k) {
             try {
@@ -1021,6 +1097,7 @@
                 SB.loading = sbLoadLibrary(c).then(() => {
                     if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('pustaka supabase-js tidak tersedia');
                     SB.client = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true } });
+                    try { accAuthInit(SB.client); } catch (e) { console.warn('[Supabase] init akun gagal'); }
                     return SB.client;
                 }).catch(err => {
                     SB.error = String(err && err.message || err);
@@ -1063,13 +1140,231 @@
                 synced: true, fromServer: true
             });
         }
+        // Sumber yang DIKONFIGURASI (dipakai untuk menentukan apakah ada backend).
         function backendName() {
             const p = [];
             if (SB.configured) p.push('Supabase');
             if (state.gasUrl) p.push('Sheets');
             return p.join(' + ');
         }
+        // Sumber yang BERHASIL dibaca pada sinkron terakhir (untuk lencana dan pesan).
+        function connectedName() {
+            const p = [];
+            if (SB.configured && SB.lastOk === true) p.push('Supabase');
+            if (state.gasUrl && SB.gasLastOk === true) p.push('Sheets');
+            return p.join(' + ') || backendName();
+        }
         sbEvaluateConfig();
+
+        // ==========================================
+        // 1c. AKUN (Supabase Auth: daftar, masuk, keluar, lupa sandi)
+        //     Sandi tidak pernah disimpan, dicatat, atau ditaruh di LocalStorage oleh kode ini.
+        //     Sesi disimpan oleh supabase-js (standar Supabase). Hak akses tetap dijaga RLS/RPC di server.
+        // ==========================================
+        const ACC = { user: null, recovery: false, busy: false, form: 'signin' };
+
+        function accRedirectUrl() { return location.origin + location.pathname; }   // tanpa hash agar tidak bentrok dengan router
+        function accErrorText(err) {
+            const code = String((err && err.code) || '').toLowerCase();
+            const msg = String((err && err.message) || '').toLowerCase();
+            const status = Number(err && err.status) || 0;
+            if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) return 'Email atau sandi salah.';
+            if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) return 'Email belum diverifikasi. Cek kotak masuk (dan folder spam), lalu coba lagi.';
+            if (code === 'weak_password' || msg.includes('password should')) return 'Sandi terlalu lemah. Pakai minimal 8 karakter dengan huruf dan angka.';
+            if (code === 'same_password') return 'Sandi baru harus berbeda dari sandi lama.';
+            if (code === 'user_banned') return 'Akun ini tidak dapat masuk. Hubungi pengelola.';
+            if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || status === 429 || msg.includes('rate limit')) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+            if (!navigator.onLine || msg.includes('failed to fetch') || msg.includes('network')) return 'Tidak ada koneksi. Periksa jaringan lalu coba lagi.';
+            return 'Terjadi kesalahan. Coba lagi sebentar lagi.';
+        }
+        function accPasswordProblem(pw) {
+            if (typeof pw !== 'string' || pw.length < 8) return 'Sandi minimal 8 karakter.';
+            if (pw.length > 72) return 'Sandi maksimal 72 karakter.';
+            if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'Sandi harus memuat huruf dan angka.';
+            return '';
+        }
+        function accValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254; }
+        function accSetMsg(id, text, kind) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text || '';
+            el.classList.remove('text-rose-600', 'dark:text-rose-400', 'text-emerald-600', 'dark:text-emerald-400');
+            if (text) el.classList.add(...(kind === 'ok' ? ['text-emerald-600', 'dark:text-emerald-400'] : ['text-rose-600', 'dark:text-rose-400']));
+        }
+        function accBusy(btnId, on, label) {
+            ACC.busy = on;
+            const b = document.getElementById(btnId);
+            if (!b) return;
+            if (on) { b.dataset.label = b.textContent; b.textContent = label || 'Memproses...'; b.disabled = true; }
+            else { b.textContent = b.dataset.label || b.textContent; b.disabled = false; }
+        }
+        async function accClient(msgId) {
+            const client = await sbGetClient();
+            if (!client) accSetMsg(msgId, 'Layanan akun tidak tersedia. Muat ulang halaman.', 'err');
+            return client;
+        }
+        function accIsVerified(u) { return !!(u && (u.email_confirmed_at || u.confirmed_at)); }
+
+        function accAuthInit(client) {
+            client.auth.onAuthStateChange((event, session) => {
+                // Callback ini tidak boleh memanggil API Supabase secara sinkron; hanya memperbarui tampilan.
+                ACC.user = (session && session.user) || null;
+                if (event === 'PASSWORD_RECOVERY') {
+                    ACC.recovery = true;
+                    showToast('Silakan buat sandi baru di halaman Akun.', 'info');
+                    if (state.onboardingDone) navigateTo('#/akun');
+                }
+                if (event === 'SIGNED_OUT') ACC.recovery = false;
+                renderAccountView();
+            });
+            client.auth.getSession().then(r => {
+                const sess = r && r.data && r.data.session;
+                if (sess && !ACC.user) { ACC.user = sess.user || null; renderAccountView(); }
+            }).catch(() => { });
+        }
+
+        function renderAccountView() {
+            const hdr = document.getElementById('account-header-btn');
+            if (hdr) hdr.classList.toggle('hidden', !SB.configured);
+            const dot = document.getElementById('account-dot');
+            if (dot) dot.classList.toggle('hidden', !ACC.user);
+            const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+            const configured = SB.configured;
+            show('acc-unavailable', !configured);
+            show('acc-recovery', configured && ACC.recovery && !!ACC.user);
+            show('acc-user', configured && !!ACC.user && !ACC.recovery);
+            show('acc-guest', configured && !ACC.user);
+            if (ACC.user) {
+                const em = document.getElementById('acc-user-email');
+                if (em) em.textContent = ACC.user.email || '';          // textContent: aman dari injeksi HTML
+                const verified = accIsVerified(ACC.user);
+                const vt = document.getElementById('acc-user-verified');
+                if (vt) {
+                    vt.textContent = verified ? 'Email terverifikasi' : 'Email belum diverifikasi';
+                    vt.className = 'text-[11px] font-bold ' + (verified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400');
+                }
+                show('acc-unverified-box', !verified);
+            }
+            accShowForm(ACC.form);
+        }
+        function accShowForm(name) {
+            ACC.form = (name === 'signup' || name === 'forgot') ? name : 'signin';
+            ['signin', 'signup', 'forgot'].forEach(n => {
+                const f = document.getElementById('acc-form-' + n);
+                if (f) f.classList.toggle('hidden', n !== ACC.form);
+            });
+            [['signin', 'signin'], ['signup', 'signup']].forEach(([n, f]) => {
+                const t = document.getElementById('acc-tab-' + n);
+                if (!t) return;
+                const active = (ACC.form === f) || (n === 'signin' && ACC.form === 'forgot');
+                t.className = 'py-2 rounded-lg text-xs font-extrabold ' + (active ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400');
+            });
+        }
+
+        async function accSignIn(e) {
+            e.preventDefault();
+            if (ACC.busy) return;
+            const email = document.getElementById('acc-signin-email').value.trim();
+            const pw = document.getElementById('acc-signin-pass').value;
+            if (!accValidEmail(email)) return accSetMsg('acc-signin-msg', 'Format email tidak valid.', 'err');
+            if (!pw) return accSetMsg('acc-signin-msg', 'Isi sandi.', 'err');
+            accSetMsg('acc-signin-msg', '');
+            const client = await accClient('acc-signin-msg');
+            if (!client) return;
+            accBusy('acc-signin-btn', true, 'Masuk...');
+            try {
+                const { error } = await client.auth.signInWithPassword({ email, password: pw });
+                if (error) { accSetMsg('acc-signin-msg', accErrorText(error), 'err'); return; }
+                document.getElementById('acc-signin-pass').value = '';
+                showToast('Berhasil masuk.', 'success');
+            } catch (err) { accSetMsg('acc-signin-msg', accErrorText(err), 'err'); }
+            finally { document.getElementById('acc-signin-pass').value = ''; accBusy('acc-signin-btn', false); }
+        }
+        async function accSignUp(e) {
+            e.preventDefault();
+            if (ACC.busy) return;
+            const email = document.getElementById('acc-signup-email').value.trim();
+            const pw = document.getElementById('acc-signup-pass').value;
+            const pw2 = document.getElementById('acc-signup-pass2').value;
+            if (!accValidEmail(email)) return accSetMsg('acc-signup-msg', 'Format email tidak valid.', 'err');
+            const problem = accPasswordProblem(pw);
+            if (problem) return accSetMsg('acc-signup-msg', problem, 'err');
+            if (pw !== pw2) return accSetMsg('acc-signup-msg', 'Pengulangan sandi tidak sama.', 'err');
+            accSetMsg('acc-signup-msg', '');
+            const client = await accClient('acc-signup-msg');
+            if (!client) return;
+            accBusy('acc-signup-btn', true, 'Mendaftar...');
+            try {
+                const { data, error } = await client.auth.signUp({ email, password: pw, options: { emailRedirectTo: accRedirectUrl() } });
+                if (error) { accSetMsg('acc-signup-msg', accErrorText(error), 'err'); return; }
+                if (data && data.session) { showToast('Akun dibuat dan masuk.', 'success'); }
+                else {
+                    // Pesan sama untuk email baru maupun yang sudah terdaftar (tidak membocorkan keberadaan akun).
+                    accSetMsg('acc-signup-msg', 'Jika email valid, tautan verifikasi sudah dikirim. Buka tautan itu, lalu masuk.', 'ok');
+                }
+            } catch (err) { accSetMsg('acc-signup-msg', accErrorText(err), 'err'); }
+            finally { document.getElementById('acc-signup-pass').value = ''; document.getElementById('acc-signup-pass2').value = ''; accBusy('acc-signup-btn', false); }
+        }
+        async function accForgot(e) {
+            e.preventDefault();
+            if (ACC.busy) return;
+            const email = document.getElementById('acc-forgot-email').value.trim();
+            if (!accValidEmail(email)) return accSetMsg('acc-forgot-msg', 'Format email tidak valid.', 'err');
+            accSetMsg('acc-forgot-msg', '');
+            const client = await accClient('acc-forgot-msg');
+            if (!client) return;
+            accBusy('acc-forgot-btn', true, 'Mengirim...');
+            try {
+                const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: accRedirectUrl() });
+                const limited = error && (String(error.code || '').includes('rate_limit') || Number(error.status) === 429);
+                if (limited || (error && !navigator.onLine)) { accSetMsg('acc-forgot-msg', accErrorText(error), 'err'); return; }
+                // Pesan sama apa pun hasilnya (tidak membocorkan apakah email terdaftar).
+                accSetMsg('acc-forgot-msg', 'Jika email terdaftar, tautan untuk mengatur ulang sandi sudah dikirim.', 'ok');
+            } catch (err) { accSetMsg('acc-forgot-msg', accErrorText(err), 'err'); }
+            finally { accBusy('acc-forgot-btn', false); }
+        }
+        async function accResend() {
+            if (ACC.busy || !ACC.user || !ACC.user.email) return;
+            const client = await accClient('acc-user-msg');
+            if (!client) return;
+            accBusy('acc-resend-btn', true, 'Mengirim...');
+            try {
+                const { error } = await client.auth.resend({ type: 'signup', email: ACC.user.email, options: { emailRedirectTo: accRedirectUrl() } });
+                if (error) accSetMsg('acc-user-msg', accErrorText(error), 'err');
+                else accSetMsg('acc-user-msg', 'Email verifikasi dikirim ulang. Cek kotak masuk dan folder spam.', 'ok');
+            } catch (err) { accSetMsg('acc-user-msg', accErrorText(err), 'err'); }
+            finally { accBusy('acc-resend-btn', false); }
+        }
+        async function accSetNewPassword(e) {
+            e.preventDefault();
+            if (ACC.busy) return;
+            const pw = document.getElementById('acc-new-pass').value;
+            const pw2 = document.getElementById('acc-new-pass2').value;
+            const problem = accPasswordProblem(pw);
+            if (problem) return accSetMsg('acc-recovery-msg', problem, 'err');
+            if (pw !== pw2) return accSetMsg('acc-recovery-msg', 'Pengulangan sandi tidak sama.', 'err');
+            accSetMsg('acc-recovery-msg', '');
+            const client = await accClient('acc-recovery-msg');
+            if (!client) return;
+            accBusy('acc-recovery-btn', true, 'Menyimpan...');
+            try {
+                const { error } = await client.auth.updateUser({ password: pw });
+                if (error) { accSetMsg('acc-recovery-msg', accErrorText(error), 'err'); return; }
+                ACC.recovery = false;
+                showToast('Sandi baru tersimpan.', 'success');
+                renderAccountView();
+            } catch (err) { accSetMsg('acc-recovery-msg', accErrorText(err), 'err'); }
+            finally { document.getElementById('acc-new-pass').value = ''; document.getElementById('acc-new-pass2').value = ''; accBusy('acc-recovery-btn', false); }
+        }
+        async function accSignOut() {
+            if (ACC.busy) return;
+            const client = await accClient('acc-user-msg');
+            if (!client) return;
+            try { await client.auth.signOut({ scope: 'local' }); } catch (err) { /* sesi lokal tetap dibersihkan di bawah */ }
+            ACC.user = null; ACC.recovery = false;
+            renderAccountView();
+            showToast('Anda sudah keluar.', 'success');
+        }
 
         // ==========================================
         // 2. DATA & KONSTANTA MALANG RAYA
@@ -1342,7 +1637,7 @@
             if (connected) {
                 if (headerBadge) {
                     headerBadge.className = base + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span> Online ' + escapeHtml(backendName() || 'Sheets') + escapeHtml(suffix);
+                    headerBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span> Online ' + escapeHtml(connectedName() || 'Sheets') + escapeHtml(suffix);
                 }
                 if (settingsBadge) {
                     settingsBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400';
@@ -1466,7 +1761,9 @@
                     catch (err) { sbReports = null; console.warn('Sync Supabase gagal:', err); }
                 }
                 const gasOk = gasReports !== null, sbOk = sbReports !== null;
-                if (!gasOk && !sbOk) throw new Error('semua sumber gagal');
+                SB.gasLastOk = url ? gasOk : null;
+                SB.lastOk = useSb ? sbOk : null;
+                if (!gasOk && !sbOk) { SB.gasLastOk = url ? false : null; SB.lastOk = useSb ? false : null; throw new Error('semua sumber gagal'); }
 
                 const prevServer = state.reports.filter(r => r.fromServer);
                 const gasList = !url ? [] : (gasOk ? gasReports : prevServer.filter(r => r.source !== 'supabase'));
@@ -1489,7 +1786,7 @@
                 if (state.markersLayer) renderMapMarkers();
                 if (showFeedback) {
                     if ((url && !gasOk) || (useSb && !sbOk)) showToast('Sebagian sumber data gagal dimuat. Data terakhir dipertahankan.', 'warning');
-                    else showToast('Berhasil sinkron (' + backendName() + ').', 'success');
+                    else showToast('Berhasil sinkron (' + connectedName() + ').', 'success');
                 }
             } catch (err) {
                 console.warn('Sync gagal, memakai cache lokal:', err);
@@ -1614,9 +1911,9 @@
         // ==========================================
         const HASH_TO_TAB = {
             '#/': 'home', '#/cek': 'checker', '#/lapor': 'report', '#/peta': 'map',
-            '#/panti': 'sedekah', '#/setelan': 'settings', '#/tentang': 'about', '#/admin': 'admin'
+            '#/panti': 'sedekah', '#/setelan': 'settings', '#/tentang': 'about', '#/admin': 'admin', '#/akun': 'account'
         };
-        const VIEWS = ['home', 'checker', 'report', 'map', 'sedekah', 'settings', 'about', 'admin'];
+        const VIEWS = ['home', 'checker', 'report', 'map', 'sedekah', 'settings', 'about', 'admin', 'account'];
 
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
@@ -1631,6 +1928,7 @@
 
             updateDriverHeaderUI();
             updateCityUI();
+            renderAccountView();
             renderAppFilterChips();
             initCheckerUI();
             renderReportApps();
@@ -1682,6 +1980,7 @@
             else if (tabName === 'home') { renderReportsFeed(); }
             else if (tabName === 'admin') renderAdminView();
             else if (tabName === 'settings') updateAdminUI();
+            else if (tabName === 'account') renderAccountView();
             window.scrollTo({ top: 0 });
             refreshIcons();
         }

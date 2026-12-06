@@ -79,3 +79,12 @@ Antrean verifier/moderator, forum, sanksi/banding, panel admin berbasis peran, d
 
 ## 4. Tahap 2E (tambahan dari D2): antrean staf minimal
 Verifier: daftar laporan Pending, `start_review`, temuan/duplikasi, `submit_review` atau `return_for_revision`. Moderator: laporan dengan rekomendasi, `decide_report`. Tampilan hanya muncul untuk akun berperan; kewenangan tetap dijaga RLS dan RPC. Menggantikan fungsi panel PIN Apps Script untuk laporan baru; panel PIN tetap untuk data lama dan panti sampai Fase 6.
+
+## 5. Tahap 2B (akun): keputusan teknis dan batasan
+- **Alur tautan email: implicit (bawaan supabase-js), bukan PKCE.** Tautan verifikasi dan atur-ulang-sandi harus berfungsi walau dibuka di peramban lain (mis. Gmail di HP membuka tautan di peramban bawaan). PKCE menyimpan *code verifier* di peramban yang meminta, sehingga gagal bila tautan dibuka di tempat lain. Konsekuensi: token ada sebentar di fragmen URL (`#access_token=...`); `supabase-js` membacanya lalu menghapusnya. Router hash aplikasi mengabaikan fragmen yang tidak dikenal (jatuh ke Beranda) dan tidak menulis ulang hash sebelum klien memprosesnya. `emailRedirectTo`/`redirectTo` sengaja TANPA hash (`origin + pathname`) dan harus cocok dengan Redirect URLs di Supabase.
+- **Pesan anti-enumerasi.** Daftar dan lupa sandi memberi pesan yang sama untuk email terdaftar maupun tidak; galat mentah server tidak pernah ditampilkan (dipetakan ke pesan Indonesia).
+- **Sandi:** minimal 8, maksimal 72 karakter (batas bcrypt), wajib huruf dan angka (diperiksa di klien; Supabase menegakkan panjang minimum yang diatur di dashboard). Sandi tidak disimpan/dicatat; kolom dikosongkan setelah dipakai.
+- **Sesi** dikelola `supabase-js` (LocalStorage standar Supabase, per peramban). Keluar memakai `scope: local`.
+- **Lencana jujur:** header menyebut "Supabase" hanya bila pembacaan terakhir dari Supabase berhasil.
+- **Pengaturan Supabase yang diperlukan** (lihat `PANDUAN_DEPLOY.md`): Confirm email aktif; panjang sandi minimum 8; SMTP kustom untuk pemakaian nyata karena SMTP bawaan Supabase hanya mengirim beberapa email per jam.
+- **Belum dicakup:** peran/profil di UI, penegakan suspensi/ban saat login (Auth Hook), Auth Hook blacklist saat daftar. Ini fase berikutnya.
