@@ -362,6 +362,11 @@
                         <p class="text-xs text-slate-500 dark:text-slate-400">Biar dulur driver lain tidak kena zonk di alamat yang sama.</p>
                     </div>
 
+                    <div id="rep-gate" class="hidden rounded-[20px] bg-amber-500/10 border border-amber-500/30 p-4 space-y-3">
+                        <p id="rep-gate-text" class="text-sm font-bold text-amber-800 dark:text-amber-300 leading-relaxed"></p>
+                        <button type="button" onclick="navigateTo('#/akun')" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-extrabold transition">Buka halaman Akun</button>
+                    </div>
+
                     <form id="report-form" onsubmit="handleReportSubmit(event)" class="space-y-4" autocomplete="off">
                         <div>
                             <span class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" id="rep-app-label">Aplikasi terkait</span>
@@ -383,6 +388,12 @@
                             </select>
                         </div>
 
+                        <div id="rep-incident-wrap" class="hidden">
+                            <label for="rep-incident-at" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Waktu kejadian *</label>
+                            <input type="datetime-local" id="rep-incident-at" autocomplete="off" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">Kapan order itu terjadi. Tidak boleh di masa depan.</p>
+                        </div>
+
                         <div>
                             <label for="rep-location" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Alamat atau titik antar fiktif *</label>
                             <input type="text" id="rep-location" required maxlength="160" autocomplete="off" placeholder="Jl. Tlogomas Gg. Melati (ujung dekat lahan kosong)" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
@@ -398,7 +409,7 @@
                             <p id="rep-coords-display" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
                         </div>
 
-                        <div>
+                        <div id="rep-account-wrap">
                             <label for="rep-account" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama akun atau no. WA pemesan</label>
                             <input type="text" id="rep-account" maxlength="60" autocomplete="off" placeholder="r***a / 0812-xxxx-4412" class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">Disensor otomatis sebelum disimpan: hanya huruf awal dan akhir, atau 4 angka awal dan akhir nomor yang tersisa.</p>
@@ -416,7 +427,7 @@
                         </div>
 
                         <div>
-                            <span class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Foto bukti (wajib 2 foto)</span>
+                            <span id="rep-photo-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Foto bukti (wajib 2 foto)</span>
                             <input type="file" id="rep-photo-a" accept="image/*" class="sr-only" tabindex="-1" onchange="lpPhotoChosen('a', this)">
                             <input type="file" id="rep-photo-b" accept="image/*" class="sr-only" tabindex="-1" onchange="lpPhotoChosen('b', this)">
                             <div class="space-y-2">
@@ -429,6 +440,8 @@
                             </div>
                             <p id="photo-policy-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
                         </div>
+
+                        <p id="rep-sb-msg" role="alert" class="hidden text-xs font-bold leading-relaxed"></p>
 
                         <!-- honeypot anti-bot: jangan diisi -->
                         <div class="absolute -left-[9999px] top-auto w-px h-px overflow-hidden" aria-hidden="true">
@@ -790,6 +803,8 @@
                             <button type="button" id="acc-resend-btn" onclick="accResend()" class="w-full py-2.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-extrabold">Kirim ulang email verifikasi</button>
                         </div>
                         <p id="acc-user-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                        <button type="button" onclick="navigateTo('#/laporan-saya')" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-extrabold transition">Laporan saya</button>
+                        <button type="button" id="acc-staff-btn" onclick="navigateTo('#/antrean')" class="hidden w-full py-3 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 text-sm font-extrabold">Antrean verifikasi (staf)</button>
                         <button type="button" onclick="accSignOut()" class="w-full py-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-sm font-extrabold">Keluar</button>
                     </div>
 
@@ -877,6 +892,33 @@
                     </div>
                 </section>
 
+
+                <!-- LAPORAN SAYA (Supabase) -->
+                <section id="view-mine" class="hidden p-4 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Laporan saya</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Status laporan yang kamu kirim. Hanya kamu yang melihat daftar ini.</p>
+                        </div>
+                        <button type="button" onclick="rpLoadMine()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300">Muat ulang</button>
+                    </div>
+                    <p id="mine-msg" role="alert" class="text-xs font-bold min-h-[1rem]"></p>
+                    <div id="mine-list" class="space-y-3"></div>
+                </section>
+
+                <!-- ANTREAN VERIFIKASI (staf) -->
+                <section id="view-staff" class="hidden p-4 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Antrean verifikasi</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Khusus staf. Hak akses dijaga di server; tombol di sini hanya kemudahan.</p>
+                        </div>
+                        <button type="button" onclick="sqLoad()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300">Muat ulang</button>
+                    </div>
+                    <div id="staff-mode" class="text-[11px] font-bold text-slate-600 dark:text-slate-300"></div>
+                    <p id="staff-msg" role="alert" class="text-xs font-bold min-h-[1rem]"></p>
+                    <div id="staff-list" class="space-y-3"></div>
+                </section>
             </main>
 
             <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-2" aria-label="Navigasi utama">
@@ -1126,7 +1168,7 @@
             let ts = new Date(row.incident_at || row.verified_at).getTime();
             if (!Number.isFinite(ts)) ts = new Date(row.verified_at).getTime();
             if (!Number.isFinite(ts)) ts = Date.now();
-            const service = clean(row.service_category || row.incident_type, 60) || 'Food COD Fiktif';
+            const service = clean(row.incident_type || row.service_category, 60) || 'Food COD Fiktif';
             const loss = Number(row.loss_amount) || 0;
             return normalizeReport({
                 v: 2, id, source: 'supabase',
@@ -1161,7 +1203,7 @@
         //     Sandi tidak pernah disimpan, dicatat, atau ditaruh di LocalStorage oleh kode ini.
         //     Sesi disimpan oleh supabase-js (standar Supabase). Hak akses tetap dijaga RLS/RPC di server.
         // ==========================================
-        const ACC = { user: null, recovery: false, busy: false, form: 'signin' };
+        const ACC = { user: null, recovery: false, busy: false, form: 'signin', roles: [], rolesFor: null };
 
         function accRedirectUrl() { return location.origin + location.pathname; }   // tanpa hash agar tidak bentrok dengan router
         function accErrorText(err) {
@@ -1205,10 +1247,17 @@
         }
         function accIsVerified(u) { return !!(u && (u.email_confirmed_at || u.confirmed_at)); }
 
+        function accTrackRoles() {
+            const uid = ACC.user ? ACC.user.id : null;
+            if (uid === ACC.rolesFor) return;
+            ACC.rolesFor = uid; ACC.roles = [];
+            if (uid) setTimeout(() => { if (typeof rpRefreshRoles === 'function') rpRefreshRoles(); }, 0);   // jangan panggil API di dalam callback auth
+        }
         function accAuthInit(client) {
             client.auth.onAuthStateChange((event, session) => {
                 // Callback ini tidak boleh memanggil API Supabase secara sinkron; hanya memperbarui tampilan.
                 ACC.user = (session && session.user) || null;
+                accTrackRoles();
                 if (event === 'PASSWORD_RECOVERY') {
                     ACC.recovery = true;
                     showToast('Silakan buat sandi baru di halaman Akun.', 'info');
@@ -1219,7 +1268,7 @@
             });
             client.auth.getSession().then(r => {
                 const sess = r && r.data && r.data.session;
-                if (sess && !ACC.user) { ACC.user = sess.user || null; renderAccountView(); }
+                if (sess && !ACC.user) { ACC.user = sess.user || null; accTrackRoles(); renderAccountView(); }
             }).catch(() => { });
         }
 
@@ -1245,7 +1294,10 @@
                 }
                 show('acc-unverified-box', !verified);
             }
+            const sb = document.getElementById('acc-staff-btn');
+            if (sb) sb.classList.toggle('hidden', !(ACC.user && typeof rpIsStaff === 'function' && rpIsStaff()));
             accShowForm(ACC.form);
+            if (typeof rpApplyMode === 'function' && state.activeTab === 'report') rpApplyMode();
         }
         function accShowForm(name) {
             ACC.form = (name === 'signup' || name === 'forgot') ? name : 'signin';
@@ -1907,16 +1959,467 @@
         }
 
         // ==========================================
+        // 1d. LAPORAN (Supabase): draf -> unggah bukti EV-01 -> kirim. Laporan saya. Antrean staf.
+        //     Semua hak akses dijaga RLS/RPC di server; pengecekan di sini hanya untuk pesan yang jelas.
+        //     Tidak ada data laporan yang disimpan di LocalStorage pada mode ini.
+        // ==========================================
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+        const RP = { photo: null, draftId: null, uploadedPath: null, evDone: false, busy: false };
+        const RP_STATUS = {
+            draft: ['Draf, belum terkirim', 'text-slate-600 dark:text-slate-300'],
+            pending: ['Menunggu pemeriksaan', 'text-amber-600 dark:text-amber-400'],
+            under_review: ['Sedang diperiksa', 'text-sky-600 dark:text-sky-400'],
+            needs_revision: ['Perlu perbaikan', 'text-orange-600 dark:text-orange-400'],
+            verified: ['Terverifikasi', 'text-emerald-600 dark:text-emerald-400'],
+            rejected: ['Ditolak', 'text-rose-600 dark:text-rose-400'],
+            cancelled: ['Dibatalkan', 'text-slate-500 dark:text-slate-400']
+        };
+        const RP_MAX_BYTES = 5242880;
+
+        function rpErrorText(err) {
+            const code = String((err && err.code) || '');
+            const msg = String((err && (err.message || err.error_description)) || '');
+            const m = msg.toLowerCase();
+            const status = Number((err && (err.status || err.statusCode)) || 0);
+            if (!navigator.onLine || m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed')) return 'Tidak ada koneksi. Periksa jaringan lalu coba lagi.';
+            if (m.startsWith('email_not_verified')) return 'Email belum diverifikasi. Verifikasi email dulu di halaman Akun.';
+            if (m.startsWith('account_restricted')) return 'Akun sedang dibatasi, tidak dapat mengirim laporan. Hubungi pengelola.';
+            if (m.startsWith('report_incomplete')) return 'Data laporan belum lengkap (' + msg.replace(/^report_incomplete:\s*/i, '') + ').';
+            if (m.startsWith('report_locked')) return 'Laporan sudah dikirim, bukti tidak bisa diubah lagi.';
+            if (m.startsWith('file_not_uploaded')) return 'Foto belum sampai ke penyimpanan. Coba kirim lagi.';
+            if (m.startsWith('metadata_mismatch')) return 'Foto tidak cocok dengan yang tercatat. Pilih foto lagi lalu kirim ulang.';
+            if (m.startsWith('invalid_path')) return 'Nama berkas foto tidak valid. Pilih foto lagi.';
+            if (m.startsWith('invalid_transition')) return 'Status laporan sudah berubah. Muat ulang halaman ini.';
+            if (m.startsWith('reason_required')) return 'Alasan wajib diisi.';
+            if (m.startsWith('review_closed')) return 'Pemeriksaan ini sudah ditutup.';
+            if (m.startsWith('conflict_of_interest')) return 'Ada benturan kepentingan pada laporan ini. Anda tidak boleh memeriksanya.';
+            if (m.includes('incident_at') || code === '22007') return 'Waktu kejadian tidak boleh di masa depan.';
+            if (code === '23514' && m.includes('story')) return 'Kronologi harus 20 sampai 700 karakter.';
+            if (m.startsWith('report_not_found') || m.startsWith('review_not_found') || code === 'P0002') return 'Data tidak ditemukan atau bukan milik Anda.';
+            if (status === 413 || m.includes('maximum allowed size') || m.includes('exceeded')) return 'Foto terlalu besar.';
+            if (m.includes('mime') || m.includes('not supported')) return 'Jenis berkas tidak diizinkan. Pakai foto JPG, PNG, atau WebP.';
+            if (m.includes('jwt') || m.includes('expired')) return 'Sesi berakhir. Masuk lagi di halaman Akun.';
+            if (status === 429 || m.includes('rate limit')) return 'Terlalu banyak percobaan. Tunggu sebentar.';
+            if (code === '42501' || m.includes('row-level security') || m.includes('forbidden') || status === 401 || status === 403) return 'Tidak diizinkan. Pastikan sudah masuk dan email terverifikasi.';
+            return 'Terjadi kesalahan. Coba lagi sebentar lagi.';
+        }
+        function rpGate() {
+            if (!SB.configured) return '';
+            if (!ACC.user) return 'login';
+            if (!accIsVerified(ACC.user)) return 'verify';
+            return '';
+        }
+        function rpLocalInputValue(d) {
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+        function rpApplyMode() {
+            const sb = SB.configured;
+            const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+            const gate = rpGate();
+            show('rep-gate', !!gate);
+            const gt = document.getElementById('rep-gate-text');
+            if (gt) gt.textContent = gate === 'login'
+                ? 'Untuk melapor, masuk dulu dengan akunmu. Laporan terikat ke akun supaya bisa dilacak dan dibatalkan, dan identitasmu tidak ditampilkan ke publik.'
+                : gate === 'verify' ? 'Email akunmu belum diverifikasi. Buka tautan di email (cek folder spam), lalu kembali ke sini.' : '';
+            show('report-form', !gate);
+            show('rep-incident-wrap', sb);
+            show('rep-account-wrap', !sb);
+            show('rep-photo-btn-b', !sb);
+            const inc = document.getElementById('rep-incident-at');
+            if (inc) { inc.required = sb; inc.max = rpLocalInputValue(new Date()); }
+            const modus = document.getElementById('rep-modus');
+            if (modus) modus.maxLength = sb ? 700 : 600;
+            const lbl = document.getElementById('rep-photo-label');
+            if (lbl) lbl.textContent = sb ? 'Foto bukti (wajib 1 foto)' : 'Foto bukti (wajib 2 foto)';
+            const pol = document.getElementById('photo-policy-text');
+            if (pol && sb) pol.textContent = 'Contoh: screenshot chat atau order. Tutup nomor HP, nama, dan wajah orang di foto. Foto dikompres, metadata (termasuk GPS) dibuang, lalu disimpan di penyimpanan pribadi. Foto tidak ditampilkan ke pengguna lain.';
+            if (sb) rpRenderPhotoBtn();
+        }
+
+        // ---- foto bukti ----
+        function rpCompress(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+                        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+                        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);   // PNG transparan jangan jadi hitam
+                        ctx.drawImage(img, 0, 0, w, h);                       // re-encode membuang EXIF/GPS
+                        URL.revokeObjectURL(url);
+                        let q = 0.85, blob = null;
+                        for (let i = 0; i < 6; i++) {
+                            blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+                            if (blob && blob.size <= RP_MAX_BYTES - 262144) break;
+                            q -= 0.12;
+                        }
+                        if (!blob || blob.size < 1 || blob.size > RP_MAX_BYTES) return reject(new Error('foto terlalu besar'));
+                        resolve(blob);
+                    } catch (e) { reject(e); }
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('gambar tidak terbaca')); };
+                img.src = url;
+            });
+        }
+        async function rpSha256(blob) {
+            const buf = await blob.arrayBuffer();
+            const d = await crypto.subtle.digest('SHA-256', buf);
+            return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        function rpRenderPhotoBtn() {
+            const btn = document.getElementById('rep-photo-btn-a');
+            if (!btn) return;
+            if (RP.photo) {
+                const kb = Math.max(1, Math.round(RP.photo.blob.size / 1024));
+                btn.innerHTML = `<img class="w-7 h-7 rounded-md object-cover" src="${RP.photo.url}" alt="Pratinjau foto bukti"><span>Foto siap (${kb} KB), ketuk untuk ganti</span>`;
+            } else {
+                btn.innerHTML = '<i data-lucide="image-plus" class="w-4 h-4"></i><span>Foto bukti: ambil atau pilih dari galeri</span>';
+            }
+            refreshIcons();
+        }
+        function rpClearPhoto() {
+            if (RP.photo && RP.photo.url) URL.revokeObjectURL(RP.photo.url);
+            RP.photo = null; RP.uploadedPath = null;
+        }
+        async function rpPhotoChosen(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (RP.evDone) { showToast('Foto sudah terunggah untuk draf ini. Kirim ulang dulu atau batalkan drafnya di Laporan saya.', 'warning'); return; }
+            if (!/^image\//.test(file.type || '')) { showToast('Pilih berkas gambar.', 'warning'); return; }
+            try {
+                const blob = await rpCompress(file);
+                const sha = await rpSha256(blob);
+                rpClearPhoto();
+                RP.photo = { blob, sha, url: URL.createObjectURL(blob) };
+                rpRenderPhotoBtn();
+            } catch (err) { showToast('Foto tidak bisa dibaca atau terlalu besar. Coba foto lain.', 'warning'); }
+        }
+        function rpSetFormMsg(text, kind) {
+            const el = document.getElementById('rep-sb-msg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.classList.toggle('hidden', !text);
+            el.classList.remove('text-rose-600', 'dark:text-rose-400', 'text-emerald-600', 'dark:text-emerald-400', 'text-amber-700', 'dark:text-amber-300');
+            if (text) el.classList.add(...(kind === 'ok' ? ['text-emerald-600', 'dark:text-emerald-400'] : kind === 'warn' ? ['text-amber-700', 'dark:text-amber-300'] : ['text-rose-600', 'dark:text-rose-400']));
+        }
+
+        async function rpSubmitReport() {
+            if (RP.busy) return;
+            const gate = rpGate();
+            if (gate) { rpApplyMode(); showToast(gate === 'login' ? 'Masuk dulu untuk melapor.' : 'Verifikasi email dulu.', 'warning'); return; }
+            const appEl = document.querySelector('input[name="rep-app"]:checked');
+            const app = appEl && REPORT_APPS.includes(appEl.value) ? appEl.value : 'Lainnya';
+            const kecamatan = document.getElementById('rep-kecamatan').value;
+            const region = regionOfKecamatan(kecamatan);
+            const serviceRaw = document.getElementById('rep-service').value;
+            const incidentType = SERVICES.includes(serviceRaw) ? serviceRaw : SERVICES[0];
+            const location = clean(maskPhonesInText(document.getElementById('rep-location').value), 160);
+            const story = clean(maskPhonesInText(document.getElementById('rep-modus').value), 700);
+            const lossNum = Number(String(document.getElementById('rep-loss').value).replace(/\D/g, '')) || 0;
+            const incRaw = document.getElementById('rep-incident-at').value;
+            const incDate = incRaw ? new Date(incRaw) : null;
+            if (!region || !kecamatan) { rpSetFormMsg('Pilih kecamatan.'); return; }
+            if (!location) { rpSetFormMsg('Isi alamat atau titik antar.'); return; }
+            if (!incDate || !Number.isFinite(incDate.getTime())) { rpSetFormMsg('Isi waktu kejadian.'); return; }
+            if (incDate.getTime() > Date.now() + 60000) { rpSetFormMsg('Waktu kejadian tidak boleh di masa depan.'); return; }
+            if (story.length < 20) { rpSetFormMsg('Kronologi minimal 20 karakter.'); return; }
+            if (!RP.photo) { rpSetFormMsg('Foto bukti wajib diisi.'); return; }
+            let lat = null, lng = null;
+            if (state.pendingMapCoords && inBounds(state.pendingMapCoords.lat, state.pendingMapCoords.lng)) {
+                lat = Math.round(state.pendingMapCoords.lat * 1e6) / 1e6; lng = Math.round(state.pendingMapCoords.lng * 1e6) / 1e6;
+            }
+            const row = {
+                region, district: kecamatan, location_general: location, incident_type: incidentType, story,
+                incident_at: incDate.toISOString(), lat, lng, app_name: app, service_category: null,
+                loss_amount: lossNum > 0 ? lossNum : null
+            };
+            const btn = document.getElementById('btn-submit-report');
+            const original = btn.innerHTML;
+            RP.busy = true; btn.disabled = true; btn.innerHTML = '<span>Mengirim laporan...</span>';
+            rpSetFormMsg('');
+            let step = 'draft';
+            try {
+                const client = await sbGetClient();
+                if (!client) throw new Error('failed to fetch');
+                if (!RP.draftId) {
+                    const ins = await client.from('reports').insert(Object.assign({ user_id: ACC.user.id }, row)).select('id').single();
+                    if (ins.error) throw ins.error;
+                    RP.draftId = ins.data.id;
+                } else {
+                    const up = await client.from('reports').update(row).eq('id', RP.draftId);
+                    if (up.error) throw up.error;
+                }
+                if (!UUID_RE.test(RP.draftId)) throw new Error('id tidak valid');
+                if (!RP.evDone) {
+                    step = 'upload';
+                    if (!RP.uploadedPath) {
+                        const path = `${RP.draftId}/ev01-${Date.now()}.jpg`;
+                        const upl = await client.storage.from('evidence').upload(path, RP.photo.blob, { contentType: 'image/jpeg', upsert: false });
+                        if (upl.error) throw upl.error;
+                        RP.uploadedPath = path;
+                    }
+                    step = 'evidence';
+                    const ev = await client.rpc('add_evidence', {
+                        p_report_id: RP.draftId, p_type: 'EV-01', p_path: RP.uploadedPath,
+                        p_mime: 'image/jpeg', p_size: RP.photo.blob.size, p_sha256: RP.photo.sha
+                    });
+                    if (ev.error) throw ev.error;
+                    RP.evDone = true;
+                }
+                step = 'submit';
+                const sub = await client.rpc('submit_report', { p_report_id: RP.draftId });
+                if (sub.error) throw sub.error;
+                resetReportForm();
+                showToast('Laporan terkirim dan menunggu pemeriksaan.', 'success');
+                navigateTo('#/laporan-saya');
+            } catch (err) {
+                const saved = RP.draftId ? ' Laporan tersimpan sebagai draf dan BELUM terkirim. Tekan Kirim lagi untuk mencoba ulang.' : '';
+                rpSetFormMsg(rpErrorText(err) + saved, 'err');
+                showToast('Laporan belum terkirim.', 'warning');
+            } finally {
+                RP.busy = false; btn.disabled = false; btn.innerHTML = original; refreshIcons();
+            }
+        }
+        function rpResetState() {
+            rpClearPhoto();
+            RP.draftId = null; RP.uploadedPath = null; RP.evDone = false;
+            rpSetFormMsg('');
+        }
+
+        // ---- laporan saya ----
+        function rpFmtTime(v) {
+            const d = new Date(v);
+            return Number.isFinite(d.getTime()) ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+        }
+        function rpSetMsg(id, text, kind) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text || '';
+            el.classList.remove('text-rose-600', 'dark:text-rose-400', 'text-emerald-600', 'dark:text-emerald-400');
+            if (text) el.classList.add(...(kind === 'ok' ? ['text-emerald-600', 'dark:text-emerald-400'] : ['text-rose-600', 'dark:text-rose-400']));
+        }
+        async function rpLoadMine() {
+            const list = document.getElementById('mine-list');
+            if (!list) return;
+            const gate = rpGate();
+            if (!SB.configured) { list.innerHTML = ''; rpSetMsg('mine-msg', 'Fitur ini aktif setelah situs terhubung ke Supabase.'); return; }
+            if (gate) { list.innerHTML = ''; rpSetMsg('mine-msg', gate === 'login' ? 'Masuk dulu di halaman Akun untuk melihat laporanmu.' : 'Verifikasi email dulu.'); return; }
+            rpSetMsg('mine-msg', 'Memuat...', 'ok');
+            try {
+                const client = await sbGetClient();
+                const r = await client.from('reports')
+                    .select('id,status,region,district,location_general,incident_type,app_name,story,loss_amount,incident_at,created_at')
+                    .eq('user_id', ACC.user.id).order('created_at', { ascending: false }).limit(50);
+                if (r.error) throw r.error;
+                rpSetMsg('mine-msg', r.data.length ? '' : 'Belum ada laporan. Laporan yang kamu kirim akan muncul di sini.', 'ok');
+                list.innerHTML = r.data.map(rpMineCard).join('');
+                refreshIcons();
+            } catch (err) { list.innerHTML = ''; rpSetMsg('mine-msg', rpErrorText(err)); }
+        }
+        function rpMineCard(r) {
+            if (!UUID_RE.test(String(r.id))) return '';
+            const st = RP_STATUS[r.status] || [escapeHtml(String(r.status)), 'text-slate-500'];
+            const canCancel = r.status === 'draft' || r.status === 'pending';
+            return `<article class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2" data-rid="${r.id}">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-xs font-extrabold ${st[1]}">${escapeHtml(st[0])}</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(rpFmtTime(r.created_at))}</span>
+                </div>
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(r.incident_type || '(belum lengkap)')}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml([r.location_general, r.district, r.region].filter(Boolean).join(', '))}</p>
+                ${r.story ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(r.story)}</p>` : ''}
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" data-action="rp-history" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200">Riwayat status</button>
+                    ${canCancel ? `<button type="button" data-action="rp-cancel-open" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">Batalkan</button>` : ''}
+                </div>
+                ${r.status === 'needs_revision' ? '<p class="text-[11px] text-orange-700 dark:text-orange-300 leading-relaxed">Pemeriksa meminta perbaikan; alasannya ada di Riwayat status. Perbaikan lewat situs belum tersedia di versi ini.</p>' : ''}
+                <div id="rp-hist-${r.id}" class="hidden text-[11px] text-slate-600 dark:text-slate-300 space-y-1"></div>
+                <div id="rp-cancel-${r.id}" class="hidden space-y-2">
+                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="rp-cancel-reason-${r.id}">Alasan pembatalan (wajib)</label>
+                    <input type="text" id="rp-cancel-reason-${r.id}" maxlength="300" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
+                    <button type="button" data-action="rp-cancel-do" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Ya, batalkan laporan ini</button>
+                </div>
+            </article>`;
+        }
+        async function rpHistory(id) {
+            if (!UUID_RE.test(id)) return;
+            const box = document.getElementById('rp-hist-' + id);
+            if (!box) return;
+            if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden'); box.textContent = 'Memuat...';
+            try {
+                const client = await sbGetClient();
+                const r = await client.from('report_histories').select('new_status,action,reason,created_at,actor_role').eq('report_id', id).order('created_at', { ascending: true });
+                if (r.error) throw r.error;
+                box.innerHTML = r.data.length ? r.data.map(h => {
+                    const st = RP_STATUS[h.new_status] || [String(h.new_status), ''];
+                    return `<div><span class="font-extrabold">${escapeHtml(st[0])}</span> <span class="text-slate-400">${escapeHtml(rpFmtTime(h.created_at))}</span><br>${escapeHtml(h.reason || '')}</div>`;
+                }).join('') : 'Belum ada riwayat.';
+            } catch (err) { box.textContent = rpErrorText(err); }
+        }
+        async function rpCancel(id) {
+            if (!UUID_RE.test(id)) return;
+            const inp = document.getElementById('rp-cancel-reason-' + id);
+            const reason = inp ? inp.value.trim() : '';
+            if (!reason) { rpSetMsg('mine-msg', 'Alasan pembatalan wajib diisi.'); return; }
+            try {
+                const client = await sbGetClient();
+                const r = await client.rpc('cancel_report', { p_report_id: id, p_reason: reason });
+                if (r.error) throw r.error;
+                if (RP.draftId === id) rpResetState();
+                showToast('Laporan dibatalkan.', 'success');
+                rpLoadMine();
+            } catch (err) { rpSetMsg('mine-msg', rpErrorText(err)); }
+        }
+
+        // ---- peran dan antrean staf (2E) ----
+        async function rpRefreshRoles() {
+            if (!ACC.user) return;
+            try {
+                const client = await sbGetClient();
+                const r = await client.from('user_roles').select('role').eq('user_id', ACC.user.id).is('revoked_at', null);
+                ACC.roles = (r.error || !Array.isArray(r.data)) ? [] : r.data.map(x => x.role);
+            } catch (e) { ACC.roles = []; }
+            renderAccountView();
+        }
+        function rpIsStaff() { return (ACC.roles || []).some(x => x === 'verifier' || x === 'moderator' || x === 'admin_utama'); }
+
+        async function sqLoad() {
+            const list = document.getElementById('staff-list');
+            if (!list) return;
+            list.innerHTML = '';
+            document.getElementById('staff-mode').textContent = '';
+            if (!SB.configured || !ACC.user) { rpSetMsg('staff-msg', 'Masuk dulu di halaman Akun.'); return; }
+            if (!rpIsStaff()) { rpSetMsg('staff-msg', 'Halaman ini khusus staf.'); return; }
+            rpSetMsg('staff-msg', 'Memuat...', 'ok');
+            try {
+                const client = await sbGetClient();
+                const vm = await client.rpc('verification_mode');
+                if (!vm.error) document.getElementById('staff-mode').textContent = vm.data === true
+                    ? 'Mode sementara: Admin Utama boleh memeriksa dan memutuskan laporan (aktif).'
+                    : 'Mode normal: pemeriksaan oleh verifier, keputusan oleh moderator.';
+                const r = await client.from('reports')
+                    .select('id,status,region,district,location_general,incident_type,app_name,story,loss_amount,incident_at,submitted_at,user_id')
+                    .in('status', ['pending', 'under_review']).order('submitted_at', { ascending: true }).limit(50);
+                if (r.error) throw r.error;
+                rpSetMsg('staff-msg', r.data.length ? '' : 'Tidak ada laporan di antrean.', 'ok');
+                list.innerHTML = r.data.map(sqCard).join('');
+                refreshIcons();
+            } catch (err) { rpSetMsg('staff-msg', rpErrorText(err)); }
+        }
+        function sqCard(r) {
+            if (!UUID_RE.test(String(r.id))) return '';
+            const st = RP_STATUS[r.status] || [String(r.status), ''];
+            const own = ACC.user && r.user_id === ACC.user.id;
+            const act = r.status === 'pending'
+                ? `<button type="button" data-action="sq-start" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">Mulai periksa</button>`
+                : `<label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="sq-reason-${r.id}">Catatan atau alasan (wajib)</label>
+                   <textarea id="sq-reason-${r.id}" rows="2" maxlength="1000" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm"></textarea>
+                   <div class="grid grid-cols-2 gap-2">
+                     <button type="button" data-action="sq-rec" data-res="recommend_verified" data-id="${r.id}" class="py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">Rekomendasi: valid</button>
+                     <button type="button" data-action="sq-rec" data-res="recommend_rejected" data-id="${r.id}" class="py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold">Rekomendasi: tolak</button>
+                     <button type="button" data-action="sq-revise" data-id="${r.id}" class="col-span-2 py-2 rounded-xl bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[11px] font-extrabold">Kembalikan untuk diperbaiki</button>
+                     <button type="button" data-action="sq-decide" data-res="verified" data-id="${r.id}" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">Putuskan: terverifikasi</button>
+                     <button type="button" data-action="sq-decide" data-res="rejected" data-id="${r.id}" class="py-2 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">Putuskan: ditolak</button>
+                   </div>`;
+            return `<article class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2">
+                <div class="flex items-start justify-between gap-2"><span class="text-xs font-extrabold ${st[1]}">${escapeHtml(st[0])}</span>
+                  <span class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(rpFmtTime(r.submitted_at))}</span></div>
+                <p class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(r.incident_type || '')} <span class="text-xs font-bold text-slate-500">${escapeHtml(r.app_name || '')}</span></p>
+                <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml([r.location_general, r.district, r.region].filter(Boolean).join(', '))}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Kejadian: ${escapeHtml(rpFmtTime(r.incident_at))}${r.loss_amount ? ' • Rugi: Rp ' + escapeHtml(Number(r.loss_amount).toLocaleString('id-ID')) : ''}</p>
+                <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(r.story || '')}</p>
+                ${own ? '<p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Ini laporanmu sendiri; server akan menolak pemeriksaan.</p>' : ''}
+                <button type="button" data-action="sq-photo" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200">Lihat foto bukti</button>
+                <div id="sq-photo-${r.id}" class="hidden space-y-2"></div>
+                ${act}
+            </article>`;
+        }
+        async function sqPhoto(id) {
+            if (!UUID_RE.test(id)) return;
+            const box = document.getElementById('sq-photo-' + id);
+            if (!box) return;
+            box.classList.remove('hidden'); box.textContent = 'Memuat foto...';
+            try {
+                const client = await sbGetClient();
+                const ev = await client.from('evidences').select('id,evidence_type').eq('report_id', id);
+                if (ev.error) throw ev.error;
+                const ids = (ev.data || []).map(x => x.id);
+                const vs = ids.length ? await client.from('evidence_versions').select('evidence_id,private_file_path,version_status').in('evidence_id', ids).eq('version_status', 'current') : { data: [] };
+                if (vs.error) throw vs.error;
+                box.textContent = '';
+                if (!vs.data.length) { box.textContent = 'Tidak ada bukti.'; return; }
+                for (const v of vs.data) {
+                    const s = await client.storage.from('evidence').createSignedUrl(v.private_file_path, 120);
+                    if (s.error || !s.data || !s.data.signedUrl) throw (s.error || new Error('forbidden'));
+                    const img = document.createElement('img');
+                    img.src = s.data.signedUrl; img.alt = 'Foto bukti'; img.referrerPolicy = 'no-referrer';
+                    img.className = 'w-full rounded-xl border border-slate-300 dark:border-slate-700';
+                    box.appendChild(img);
+                }
+            } catch (err) { box.textContent = rpErrorText(err) + ' (Verifier hanya dapat melihat foto setelah menekan Mulai periksa.)'; }
+        }
+        async function sqAct(kind, id, res) {
+            if (!UUID_RE.test(id)) return;
+            const reasonEl = document.getElementById('sq-reason-' + id);
+            const reason = reasonEl ? reasonEl.value.trim() : '';
+            try {
+                const client = await sbGetClient();
+                let r;
+                if (kind === 'start') r = await client.rpc('start_review', { p_report_id: id });
+                else {
+                    if (!reason) { rpSetMsg('staff-msg', 'Catatan atau alasan wajib diisi.'); return; }
+                    if (kind === 'rec') {
+                        if (res !== 'recommend_verified' && res !== 'recommend_rejected') return;
+                        const q = await client.from('verification_reviews').select('id').eq('report_id', id).eq('result', 'in_progress').eq('verifier_id', ACC.user.id).limit(1);
+                        if (q.error) throw q.error;
+                        if (!q.data.length) { rpSetMsg('staff-msg', 'Tidak ada pemeriksaan terbuka milikmu untuk laporan ini.'); return; }
+                        r = await client.rpc('submit_review', { p_review_id: q.data[0].id, p_result: res, p_notes: reason });
+                    } else if (kind === 'revise') r = await client.rpc('return_for_revision', { p_report_id: id, p_reason: reason });
+                    else if (kind === 'decide') {
+                        if (res !== 'verified' && res !== 'rejected') return;
+                        r = await client.rpc('decide_report', { p_report_id: id, p_decision: res, p_reason: reason, p_forum_id: null });
+                    } else return;
+                }
+                if (r.error) throw r.error;
+                showToast('Tersimpan.', 'success');
+                sqLoad();
+            } catch (err) { rpSetMsg('staff-msg', rpErrorText(err) + (err && err.message ? ' [' + String(err.message).slice(0, 120) + ']' : '')); }
+        }
+
+        // ---- 2D: pembersihan jalur tulis lama (hanya bila Supabase dikonfigurasi) ----
+        function rpDropLegacyWrites() {
+            if (!SB.configured) return;
+            try {
+                state.myIds.clear();
+                ['rof_mine', 'rof_photos', 'rof_rate'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
+                const box = getOutbox().filter(it => it && it.type !== 'lapor' && it.type !== 'hapus' && it.type !== 'koreksi');
+                store.setJSON('rof_outbox', box);
+                const before = state.reports.length;
+                state.reports = state.reports.filter(r => r.fromServer);
+                if (state.reports.length !== before) saveReports();
+            } catch (e) { }
+        }
+
+        // ==========================================
         // 6. ROUTER
         // ==========================================
         const HASH_TO_TAB = {
             '#/': 'home', '#/cek': 'checker', '#/lapor': 'report', '#/peta': 'map',
-            '#/panti': 'sedekah', '#/setelan': 'settings', '#/tentang': 'about', '#/admin': 'admin', '#/akun': 'account'
+            '#/panti': 'sedekah', '#/setelan': 'settings', '#/tentang': 'about', '#/admin': 'admin', '#/akun': 'account', '#/laporan-saya': 'mine', '#/antrean': 'staff'
         };
-        const VIEWS = ['home', 'checker', 'report', 'map', 'sedekah', 'settings', 'about', 'admin', 'account'];
+        const VIEWS = ['home', 'checker', 'report', 'map', 'sedekah', 'settings', 'about', 'admin', 'account', 'mine', 'staff'];
 
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            rpDropLegacyWrites();
             initTheme();
             lpLoadPhotos();
             applyConfig(store.getJSON('rof_config', null));
@@ -1935,6 +2438,7 @@
             updateReportKecamatanOptions();
             renderCoordsDisplay();
             updatePolicyTexts();
+            rpApplyMode();
             updateOutboxBadge();
             refreshIcons();
 
@@ -1975,7 +2479,9 @@
                 else { btn.classList.add('text-slate-500', 'dark:text-slate-400'); btn.classList.remove('text-amber-500'); btn.removeAttribute('aria-current'); }
             });
 
-            if (tabName === 'report') { updateReportKecamatanOptions(); renderCoordsDisplay(); }
+            if (tabName === 'report') { updateReportKecamatanOptions(); renderCoordsDisplay(); rpApplyMode(); }
+            else if (tabName === 'mine') rpLoadMine();
+            else if (tabName === 'staff') sqLoad();
             else if (tabName === 'map') setTimeout(initOrRefreshMap, 80);
             else if (tabName === 'home') { renderReportsFeed(); }
             else if (tabName === 'admin') renderAdminView();
@@ -2209,6 +2715,14 @@
             const a = el.dataset.action;
             if (a === 'flag') openFlagModal(safeId(el.dataset.id));
             else if (a === 'delete-mine') deleteMyReport(safeId(el.dataset.id));
+            else if (a === 'rp-history') rpHistory(String(el.dataset.id || ''));
+            else if (a === 'rp-cancel-open') { const b = document.getElementById('rp-cancel-' + String(el.dataset.id || '')); if (b) b.classList.toggle('hidden'); }
+            else if (a === 'rp-cancel-do') rpCancel(String(el.dataset.id || ''));
+            else if (a === 'sq-start') sqAct('start', String(el.dataset.id || ''));
+            else if (a === 'sq-rec') sqAct('rec', String(el.dataset.id || ''), String(el.dataset.res || ''));
+            else if (a === 'sq-revise') sqAct('revise', String(el.dataset.id || ''));
+            else if (a === 'sq-decide') sqAct('decide', String(el.dataset.id || ''), String(el.dataset.res || ''));
+            else if (a === 'sq-photo') sqPhoto(String(el.dataset.id || ''));
             else if (a === 'focus-map') focusReportOnMap(Number(el.dataset.lat), Number(el.dataset.lng));
             else if (a === 'more') { state.feedLimit += PAGE_SIZE; renderReportsFeed(); }
             else if (a === 'copy-tpl') copyTemplateText(parseInt(el.dataset.idx, 10));
@@ -2237,6 +2751,7 @@
         }
 
         function openFlagModal(reportId) {
+            if (SB.configured) { showToast('Pengajuan koreksi lewat situs belum tersedia di versi baru. Hubungi admin lewat halaman Tentang.', 'info'); return; }
             const r = state.reports.find(x => x.id === reportId);
             if (!r) return;
             state.flagTarget = reportId;
@@ -2433,6 +2948,7 @@
             });
         }
         async function lpPhotoChosen(slot, input) {
+            if (SB.configured) { if (slot === 'a') await rpPhotoChosen(input); return; }
             const file = input.files && input.files[0];
             if (!file) return;
             try { LP_PHOTO[slot] = await lpCompress(file); lpRenderPhotoBtn(slot); }
@@ -2506,6 +3022,7 @@
             e.preventDefault();
             if (document.getElementById('rep-website').value) return; // honeypot
             if (!document.getElementById('rep-consent').checked) { showToast('Centang pernyataan di bawah form terlebih dulu.', 'warning'); return; }
+            if (SB.configured) { await rpSubmitReport(); return; }   // mode Supabase: tidak ada jalur tulis lama
             if (!LP_PHOTO.a || !LP_PHOTO.b) { showToast('Foto bukti wajib 2 foto.', 'warning'); return; }
             if (recentOwnReportCount() >= MAX_REPORTS_PER_HOUR) { showToast('Batas laporan per jam tercapai. Coba lagi nanti.', 'warning'); return; }
 
@@ -2582,7 +3099,9 @@
         function resetReportForm() {
             document.getElementById('report-form').reset();
             LP_PHOTO.a = null; LP_PHOTO.b = null;
+            if (typeof rpResetState === 'function') rpResetState();
             lpRenderPhotoBtn('a'); lpRenderPhotoBtn('b');
+            if (SB.configured) rpRenderPhotoBtn();
             renderReportApps();
             updateReportKecamatanOptions();
             state.pendingMapCoords = null;
