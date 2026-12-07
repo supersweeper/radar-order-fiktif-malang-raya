@@ -65,8 +65,31 @@ powershell -NoProfile -Command "$b=(New-Object Net.WebClient).DownloadData('http
 4. Di Supabase **Authentication → URL Configuration**: Site URL dan Redirect URLs ke alamat GitHub Pages situs.
 Gejala bila salah: lencana header tetap "Online Sheets" saja dan konsol browser menampilkan pesan `[Supabase] ...` yang menyebut sebabnya.
 
-## Status saat ini (Fase 0 dan 2A)
-Frontend baru MEMBACA dari Supabase (feed publik, bila `config.js` lengkap); pelaporan, panti, dan admin PIN masih lewat Apps Script/lokal. Mode lokal (LocalStorage) dan Google Apps Script masih berjalan, dengan perubahan:
+## Akun pengguna (Fase 2, tahap 2B)
+Halaman **Akun** (`#/akun`, ikon orang di header) tampil bila Supabase terkonfigurasi. Atur di dashboard Supabase:
+1. **Authentication → Sign In / Providers → Email**: *Confirm email* **aktif** (SRS mewajibkan verifikasi email sebelum mengirim laporan; database juga menolak kiriman dari email belum terverifikasi). *Minimum password length* **8** atau lebih.
+2. **Authentication → URL Configuration**: Site URL dan Redirect URLs sudah diisi (lihat bagian Supabase di atas); tautan email kembali ke alamat situs tanpa `#`.
+3. **Batas email:** SMTP bawaan Supabase hanya mengirim beberapa email per jam untuk seluruh proyek, jadi pendaftaran, verifikasi ulang, dan atur ulang sandi bisa tertahan ("Terlalu banyak percobaan"). Untuk pemakaian nyata, pasang SMTP kustom di **Authentication → Emails → SMTP Settings** (penyedia email transaksional mana pun).
+4. Akun pertama Admin Utama tetap dibuat sesuai bagian bootstrap di atas.
+
+## Melapor, Laporan saya, dan antrean staf (Fase 2, tahap 2C-2E)
+Berlaku hanya bila `config.js` lengkap (mode Supabase). Tanpa `config.js`, alur lama (LocalStorage/Apps Script) tetap berjalan.
+
+**Pelapor** (wajib masuk dan email terverifikasi):
+- Form menambah **Waktu kejadian** (wajib, tidak boleh di masa depan). Kronologi 20-700 karakter. Kolom akun/no. WA dan skor risiko tidak lagi disimpan.
+- Foto bukti: **1 foto (EV-01)**, dikompres di perangkat (EXIF/GPS dibuang), SHA-256 dihitung di perangkat, diunggah ke bucket privat `evidence` di `<id-laporan>/ev01-<waktu>.jpg`, lalu didaftarkan lewat `add_evidence`, baru `submit_report`.
+- Bila ada langkah yang gagal, laporan **tetap draf** dan form menyatakan "BELUM terkirim"; menekan Kirim lagi melanjutkan draf yang sama (tidak membuat draf ganda).
+- **Laporan saya** (`#/laporan-saya`): status, riwayat, dan tombol Batalkan (draf/menunggu; alasan wajib).
+- Pemetaan jenis: pilihan "Kategori modus" lama disimpan apa adanya di `incident_type`; `service_category` dibiarkan kosong. *Ini asumsi saya; koreksi bila SRS menghendaki lain.*
+
+**Staf** (`#/antrean`, tombol muncul di halaman Akun untuk verifier/moderator/Admin Utama): daftar laporan menunggu/diperiksa, Mulai periksa, lihat foto (signed URL 2 menit), Rekomendasi (valid/tolak), Kembalikan untuk diperbaiki, Putuskan (terverifikasi/ditolak, tanpa forum). Admin Utama hanya berhasil bila saklar 0009 **aktif**. Semua hak dijaga server; bila server menolak, pesannya ditampilkan.
+
+**Pembersihan jalur lama (2D, mode Supabase):** `rof_mine`, `rof_photos`, `rof_rate` dihapus; antrean `lapor`/`hapus`/`koreksi` dibuang (antrean `tambah_panti` tetap); laporan lokal yang belum ada di server tidak ditampilkan; pengajuan koreksi lewat situs ditutup sementara. Feed lama dari Sheets tetap tampil (hanya baca).
+
+**Batas yang diketahui:** perbaikan laporan berstatus *Perlu perbaikan* belum bisa dilakukan lewat situs; jenis bukti EV-02..EV-06 belum ada (daftar kategori SRS BR-62 belum saya terima); forum keputusan, sanksi/banding, dan direktori panti di Supabase belum ada di antarmuka; file foto yatim (unggah sukses tetapi pendaftaran gagal lalu foto diganti) tetap di bucket privat.
+
+## Status saat ini (Fase 0, 2A-2E)
+Frontend membaca feed dari Supabase, punya Akun, pelaporan dengan unggah bukti, Laporan saya, dan antrean staf minimal bila `config.js` lengkap; panti dan admin PIN masih lewat Apps Script. Mode lokal dan Google Apps Script masih berjalan, dengan perubahan:
 - Hanya laporan berstatus **Terverifikasi** yang tampil di feed, statistik, dan peta.
 - Laporan tanpa GPS/pin tidak muncul di peta (koordinat tidak lagi diacak).
 - Tombol "Valid (+1)" anonim dihapus.
