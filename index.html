@@ -2268,7 +2268,7 @@
             if (!UUID_RE.test(id)) return;
             const inp = document.getElementById('rp-cancel-reason-' + id);
             const reason = inp ? inp.value.trim() : '';
-            if (!reason) { rpSetMsg('mine-msg', 'Alasan pembatalan wajib diisi.'); return; }
+            if (!reason) { rpSetMsg('mine-msg', 'Alasan pembatalan wajib diisi.'); showToast('Isi dulu alasan pembatalan.', 'warning'); if (inp) inp.focus(); return; }
             try {
                 const client = await sbGetClient();
                 const r = await client.rpc('cancel_report', { p_report_id: id, p_reason: reason });
@@ -2276,7 +2276,7 @@
                 if (RP.draftId === id) rpResetState();
                 showToast('Laporan dibatalkan.', 'success');
                 rpLoadMine();
-            } catch (err) { rpSetMsg('mine-msg', rpErrorText(err)); }
+            } catch (err) { rpSetMsg('mine-msg', rpErrorText(err)); showToast(rpErrorText(err), 'warning'); }
         }
 
         // ---- peran dan antrean staf (2E) ----
@@ -2366,6 +2366,12 @@
                 }
             } catch (err) { box.textContent = rpErrorText(err) + ' (Verifier hanya dapat melihat foto setelah menekan Mulai periksa.)'; }
         }
+        function sqWarn(text, focusId) {
+            rpSetMsg('staff-msg', text);
+            showToast(text, 'warning');   // pesan di atas halaman bisa di luar layar; toast selalu terlihat
+            const el = focusId && document.getElementById(focusId);
+            if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+        }
         async function sqAct(kind, id, res) {
             if (!UUID_RE.test(id)) return;
             const reasonEl = document.getElementById('sq-reason-' + id);
@@ -2375,12 +2381,12 @@
                 let r;
                 if (kind === 'start') r = await client.rpc('start_review', { p_report_id: id });
                 else {
-                    if (!reason) { rpSetMsg('staff-msg', 'Catatan atau alasan wajib diisi.'); return; }
+                    if (!reason) { sqWarn('Isi dulu kotak catatan atau alasan.', 'sq-reason-' + id); return; }
                     if (kind === 'rec') {
                         if (res !== 'recommend_verified' && res !== 'recommend_rejected') return;
                         const q = await client.from('verification_reviews').select('id').eq('report_id', id).eq('result', 'in_progress').eq('verifier_id', ACC.user.id).limit(1);
                         if (q.error) throw q.error;
-                        if (!q.data.length) { rpSetMsg('staff-msg', 'Tidak ada pemeriksaan terbuka milikmu untuk laporan ini.'); return; }
+                        if (!q.data.length) { sqWarn('Tidak ada pemeriksaan terbuka milikmu untuk laporan ini.'); return; }
                         r = await client.rpc('submit_review', { p_review_id: q.data[0].id, p_result: res, p_notes: reason });
                     } else if (kind === 'revise') r = await client.rpc('return_for_revision', { p_report_id: id, p_reason: reason });
                     else if (kind === 'decide') {
@@ -2391,7 +2397,7 @@
                 if (r.error) throw r.error;
                 showToast('Tersimpan.', 'success');
                 sqLoad();
-            } catch (err) { rpSetMsg('staff-msg', rpErrorText(err) + (err && err.message ? ' [' + String(err.message).slice(0, 120) + ']' : '')); }
+            } catch (err) { sqWarn(rpErrorText(err) + (err && err.message ? ' [' + String(err.message).slice(0, 120) + ']' : '')); }
         }
 
         // ---- 2D: pembersihan jalur tulis lama (hanya bila Supabase dikonfigurasi) ----

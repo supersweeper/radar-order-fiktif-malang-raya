@@ -246,7 +246,7 @@ with sync_playwright() as p:
     # under_review
     page.evaluate("window.__calls.length = 0"); art2 = '99999999-2222-4333-8444-555555555555'
     page.click('[data-action=sq-decide][data-res=verified]'); page.wait_for_timeout(300)
-    check('putuskan tanpa alasan ditolak, tanpa RPC', 'wajib' in txt(page, 'staff-msg') and 'decide_report' not in names(page))
+    check('putuskan tanpa alasan ditolak, tanpa RPC, ada toast terlihat dan kotak catatan difokuskan', 'catatan' in txt(page, 'staff-msg') and 'decide_report' not in names(page) and 'catatan' in page.evaluate("document.getElementById('toast-container') ? document.getElementById('toast-container').innerText : document.body.innerText").lower() and page.evaluate("document.activeElement.id") == 'sq-reason-' + art2)
     page.fill('#sq-reason-' + art2, 'bukti cocok'); page.click('[data-action=sq-decide][data-res=verified]'); page.wait_for_timeout(400)
     d = [x for x in calls(page) if x[0] == 'rpc' and x[1] == 'decide_report']
     check('putuskan: decide_report dengan 4 argumen (forum null)', d and d[0][2] == {'p_report_id': art2, 'p_decision': 'verified', 'p_reason': 'bukti cocok', 'p_forum_id': None}, d)
