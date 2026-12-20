@@ -368,6 +368,10 @@
                     </div>
 
                     <form id="report-form" onsubmit="handleReportSubmit(event)" class="space-y-4" autocomplete="off">
+                        <div id="rep-edit-banner" class="hidden rounded-xl bg-sky-500/10 border border-sky-500/30 p-3 space-y-2">
+                            <p id="rep-edit-text" class="text-xs font-bold text-sky-800 dark:text-sky-200 leading-relaxed"></p>
+                            <button type="button" onclick="rpCancelEdit()" class="px-3 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200">Batal, kembali ke Laporan saya</button>
+                        </div>
                         <div>
                             <span class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" id="rep-app-label">Aplikasi terkait</span>
                             <div id="rep-app-group" class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="rep-app-label"></div>
@@ -803,6 +807,7 @@
                             <button type="button" id="acc-resend-btn" onclick="accResend()" class="w-full py-2.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-extrabold">Kirim ulang email verifikasi</button>
                         </div>
                         <p id="acc-user-msg" role="alert" class="text-[11px] font-bold min-h-[1rem]"></p>
+                        <div id="acc-sanctions" class="hidden space-y-2"></div>
                         <button type="button" onclick="navigateTo('#/laporan-saya')" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-extrabold transition">Laporan saya</button>
                         <button type="button" id="acc-staff-btn" onclick="navigateTo('#/antrean')" class="hidden w-full py-3 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 text-sm font-extrabold">Antrean verifikasi (staf)</button>
                         <button type="button" onclick="accSignOut()" class="w-full py-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-sm font-extrabold">Keluar</button>
@@ -914,6 +919,14 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400">Khusus staf. Hak akses dijaga di server; tombol di sini hanya kemudahan.</p>
                         </div>
                         <button type="button" onclick="sqLoad()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300">Muat ulang</button>
+                    </div>
+                    <div id="staff-tabs" class="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Bagian moderasi">
+                        <button type="button" data-action="sq-tab" data-tab="queue" aria-pressed="true" class="shrink-0 px-3 py-2 rounded-xl bg-violet-600 text-white text-[11px] font-extrabold">Antrean</button>
+                        <button type="button" data-action="sq-tab" data-tab="objections" aria-pressed="false" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">Keberatan</button>
+                        <button type="button" data-action="sq-tab" data-tab="withdrawals" aria-pressed="false" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">Penarikan</button>
+                        <button type="button" data-action="sq-tab" data-tab="forums" aria-pressed="false" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">Forum</button>
+                        <button type="button" data-action="sq-tab" data-tab="sanctions" aria-pressed="false" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">Sanksi</button>
+                        <button type="button" data-action="sq-tab" data-tab="appeals" aria-pressed="false" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">Banding</button>
                     </div>
                     <div id="staff-mode" class="text-[11px] font-bold text-slate-600 dark:text-slate-300"></div>
                     <p id="staff-msg" role="alert" class="text-xs font-bold min-h-[1rem]"></p>
@@ -1964,7 +1977,7 @@
         //     Tidak ada data laporan yang disimpan di LocalStorage pada mode ini.
         // ==========================================
         const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-        const RP = { photo: null, draftId: null, uploadedPath: null, evDone: false, busy: false };
+        const RP = { photo: null, draftId: null, uploadedPath: null, evDone: false, evId: null, editing: false, busy: false };
         const RP_STATUS = {
             draft: ['Draf, belum terkirim', 'text-slate-600 dark:text-slate-300'],
             pending: ['Menunggu pemeriksaan', 'text-amber-600 dark:text-amber-400'],
@@ -1991,6 +2004,18 @@
             if (m.startsWith('invalid_path')) return 'Nama berkas foto tidak valid. Pilih foto lagi.';
             if (m.startsWith('invalid_transition')) return 'Status laporan sudah berubah. Muat ulang halaman ini.';
             if (m.startsWith('reason_required')) return 'Alasan wajib diisi.';
+            if (m.startsWith('already_decided')) return 'Sudah diputuskan oleh petugas lain. Muat ulang.';
+            if (m.startsWith('objection_assigned')) return 'Keberatan ini sedang ditangani petugas lain.';
+            if (m.startsWith('forum_closed') || m.startsWith('forum_not_found')) return 'Forum tidak ditemukan, sudah ditutup, atau Anda bukan pesertanya.';
+            if (m.startsWith('votes_pending')) return 'Masih ada peserta berhak yang belum memilih.';
+            if (m.startsWith('not_tied')) return 'Forum ini tidak seri.';
+            if (m.startsWith('not_staff')) return 'Peserta forum harus petugas aktif.';
+            if (m.startsWith('invalid_vote') || m.startsWith('invalid_result')) return 'Pilihan tidak valid.';
+            if (m.startsWith('target_is_staff')) return 'Akun itu petugas aktif; cabut perannya dulu.';
+            if (m.startsWith('use_propose_permanent_ban')) return 'Blokir permanen harus diusulkan lalu disetujui Admin Utama.';
+            if (m.startsWith('sanction_not_found') || m.startsWith('appeal_not_found') || m.startsWith('request_not_found') || m.startsWith('objection_not_found')) return 'Data tidak ditemukan.';
+            if (m.startsWith('recommendation_required')) return 'Banding ini belum punya rekomendasi verifier.';
+            if (m.startsWith('already_recommended') || m.startsWith('invalid_state')) return 'Status data sudah berubah. Muat ulang.';
             if (m.startsWith('review_closed')) return 'Pemeriksaan ini sudah ditutup.';
             if (m.startsWith('conflict_of_interest')) return 'Ada benturan kepentingan pada laporan ini. Anda tidak boleh memeriksanya.';
             if (m.includes('incident_at') || code === '22007') return 'Waktu kejadian tidak boleh di masa depan.';
@@ -2035,6 +2060,7 @@
             const pol = document.getElementById('photo-policy-text');
             if (pol && sb) pol.textContent = 'Contoh: screenshot chat atau order. Tutup nomor HP, nama, dan wajah orang di foto. Foto dikompres, metadata (termasuk GPS) dibuang, lalu disimpan di penyimpanan pribadi. Foto tidak ditampilkan ke pengguna lain.';
             if (sb) rpRenderPhotoBtn();
+            show('rep-edit-banner', sb && RP.editing);
         }
 
         // ---- foto bukti ----
@@ -2078,6 +2104,8 @@
             if (RP.photo) {
                 const kb = Math.max(1, Math.round(RP.photo.blob.size / 1024));
                 btn.innerHTML = `<img class="w-7 h-7 rounded-md object-cover" src="${RP.photo.url}" alt="Pratinjau foto bukti"><span>Foto siap (${kb} KB), ketuk untuk ganti</span>`;
+            } else if (RP.evId) {
+                btn.innerHTML = '<i data-lucide="image-check" class="w-4 h-4"></i><span>Foto sudah tersimpan. Ketuk untuk mengganti</span>';
             } else {
                 btn.innerHTML = '<i data-lucide="image-plus" class="w-4 h-4"></i><span>Foto bukti: ambil atau pilih dari galeri</span>';
             }
@@ -2091,12 +2119,12 @@
             const file = input.files && input.files[0];
             input.value = '';
             if (!file) return;
-            if (RP.evDone) { showToast('Foto sudah terunggah untuk draf ini. Kirim ulang dulu atau batalkan drafnya di Laporan saya.', 'warning'); return; }
             if (!/^image\//.test(file.type || '')) { showToast('Pilih berkas gambar.', 'warning'); return; }
             try {
                 const blob = await rpCompress(file);
                 const sha = await rpSha256(blob);
                 rpClearPhoto();
+                RP.evDone = false;   // foto baru: perlu unggah (add_evidence, atau ganti versi bila bukti sudah ada)
                 RP.photo = { blob, sha, url: URL.createObjectURL(blob) };
                 rpRenderPhotoBtn();
             } catch (err) { showToast('Foto tidak bisa dibaca atau terlalu besar. Coba foto lain.', 'warning'); }
@@ -2130,7 +2158,7 @@
             if (!incDate || !Number.isFinite(incDate.getTime())) { rpSetFormMsg('Isi waktu kejadian.'); return; }
             if (incDate.getTime() > Date.now() + 60000) { rpSetFormMsg('Waktu kejadian tidak boleh di masa depan.'); return; }
             if (story.length < 20) { rpSetFormMsg('Kronologi minimal 20 karakter.'); return; }
-            if (!RP.photo) { rpSetFormMsg('Foto bukti wajib diisi.'); return; }
+            if (!RP.photo && !RP.evId) { rpSetFormMsg('Foto bukti wajib diisi.'); return; }
             let lat = null, lng = null;
             if (state.pendingMapCoords && inBounds(state.pendingMapCoords.lat, state.pendingMapCoords.lng)) {
                 lat = Math.round(state.pendingMapCoords.lat * 1e6) / 1e6; lng = Math.round(state.pendingMapCoords.lng * 1e6) / 1e6;
@@ -2166,11 +2194,16 @@
                         RP.uploadedPath = path;
                     }
                     step = 'evidence';
-                    const ev = await client.rpc('add_evidence', {
-                        p_report_id: RP.draftId, p_type: 'EV-01', p_path: RP.uploadedPath,
-                        p_mime: 'image/jpeg', p_size: RP.photo.blob.size, p_sha256: RP.photo.sha
-                    });
+                    const ev = RP.evId
+                        ? await client.rpc('replace_evidence_version', {
+                            p_evidence_id: RP.evId, p_path: RP.uploadedPath, p_mime: 'image/jpeg', p_size: RP.photo.blob.size,
+                            p_sha256: RP.photo.sha, p_reason: 'Foto diganti oleh pelapor saat perbaikan laporan' })
+                        : await client.rpc('add_evidence', {
+                            p_report_id: RP.draftId, p_type: 'EV-01', p_path: RP.uploadedPath,
+                            p_mime: 'image/jpeg', p_size: RP.photo.blob.size, p_sha256: RP.photo.sha
+                        });
                     if (ev.error) throw ev.error;
+                    if (!RP.evId && ev.data) RP.evId = ev.data;
                     RP.evDone = true;
                 }
                 step = 'submit';
@@ -2189,7 +2222,7 @@
         }
         function rpResetState() {
             rpClearPhoto();
-            RP.draftId = null; RP.uploadedPath = null; RP.evDone = false;
+            RP.draftId = null; RP.uploadedPath = null; RP.evDone = false; RP.evId = null; RP.editing = false;
             rpSetFormMsg('');
         }
 
@@ -2227,6 +2260,8 @@
             if (!UUID_RE.test(String(r.id))) return '';
             const st = RP_STATUS[r.status] || [escapeHtml(String(r.status)), 'text-slate-500'];
             const canCancel = r.status === 'draft' || r.status === 'pending';
+            const canEdit = r.status === 'draft' || r.status === 'needs_revision';
+            const canWithdraw = r.status === 'under_review';
             return `<article class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2" data-rid="${r.id}">
                 <div class="flex items-start justify-between gap-2">
                     <span class="text-xs font-extrabold ${st[1]}">${escapeHtml(st[0])}</span>
@@ -2237,14 +2272,15 @@
                 ${r.story ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(r.story)}</p>` : ''}
                 <div class="flex flex-wrap gap-2 pt-1">
                     <button type="button" data-action="rp-history" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200">Riwayat status</button>
-                    ${canCancel ? `<button type="button" data-action="rp-cancel-open" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">Batalkan</button>` : ''}
+                    ${canEdit ? `<button type="button" data-action="rp-edit" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white text-[11px] font-bold">${r.status === 'draft' ? 'Lanjutkan draf' : 'Perbaiki laporan'}</button>` : ''}
+                    ${(canCancel || canWithdraw) ? `<button type="button" data-action="rp-cancel-open" data-id="${r.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">${canWithdraw ? 'Tarik laporan' : 'Batalkan'}</button>` : ''}
                 </div>
-                ${r.status === 'needs_revision' ? '<p class="text-[11px] text-orange-700 dark:text-orange-300 leading-relaxed">Pemeriksa meminta perbaikan; alasannya ada di Riwayat status. Perbaikan lewat situs belum tersedia di versi ini.</p>' : ''}
+                ${r.status === 'needs_revision' ? '<p class="text-[11px] text-orange-700 dark:text-orange-300 leading-relaxed">Pemeriksa meminta perbaikan; alasannya ada di Riwayat status. Tekan Perbaiki laporan, ubah, lalu kirim ulang.</p>' : ''}
                 <div id="rp-hist-${r.id}" class="hidden text-[11px] text-slate-600 dark:text-slate-300 space-y-1"></div>
                 <div id="rp-cancel-${r.id}" class="hidden space-y-2">
-                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="rp-cancel-reason-${r.id}">Alasan pembatalan (wajib)</label>
+                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="rp-cancel-reason-${r.id}">${canWithdraw ? 'Alasan penarikan (wajib)' : 'Alasan pembatalan (wajib)'}</label>
                     <input type="text" id="rp-cancel-reason-${r.id}" maxlength="300" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
-                    <button type="button" data-action="rp-cancel-do" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Ya, batalkan laporan ini</button>
+                    <button type="button" data-action="${canWithdraw ? 'rp-withdraw-do' : 'rp-cancel-do'}" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">${canWithdraw ? 'Ya, ajukan penarikan (menunggu moderator)' : 'Ya, batalkan laporan ini'}</button>
                 </div>
             </article>`;
         }
@@ -2288,10 +2324,22 @@
                 ACC.roles = (r.error || !Array.isArray(r.data)) ? [] : r.data.map(x => x.role);
             } catch (e) { ACC.roles = []; }
             renderAccountView();
+            rpLoadMySanctions();
         }
         function rpIsStaff() { return (ACC.roles || []).some(x => x === 'verifier' || x === 'moderator' || x === 'admin_utama'); }
 
         async function sqLoad() {
+            if (SX.tab === 'queue') return sqLoadQueue();
+            const list = document.getElementById('staff-list');
+            list.innerHTML = '';
+            document.getElementById('staff-mode').textContent = '';
+            if (!SB.configured || !ACC.user) { rpSetMsg('staff-msg', 'Masuk dulu di halaman Akun.'); return; }
+            if (!rpIsStaff()) { rpSetMsg('staff-msg', 'Halaman ini khusus staf.'); return; }
+            rpSetMsg('staff-msg', 'Memuat...', 'ok');
+            try { await sxLoadTab(SX.tab, await sbGetClient()); }
+            catch (err) { list.innerHTML = ''; rpSetMsg('staff-msg', rpErrorText(err)); }
+        }
+        async function sqLoadQueue() {
             const list = document.getElementById('staff-list');
             if (!list) return;
             list.innerHTML = '';
@@ -2322,12 +2370,16 @@
                 ? `<button type="button" data-action="sq-start" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">Mulai periksa</button>`
                 : `<label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="sq-reason-${r.id}">Catatan atau alasan (wajib)</label>
                    <textarea id="sq-reason-${r.id}" rows="2" maxlength="1000" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm"></textarea>
+                   <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300" for="sq-forum-${r.id}">ID forum (opsional, untuk keputusan lewat forum)</label>
+                   <input type="text" id="sq-forum-${r.id}" maxlength="40" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm">
                    <div class="grid grid-cols-2 gap-2">
                      <button type="button" data-action="sq-rec" data-res="recommend_verified" data-id="${r.id}" class="py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">Rekomendasi: valid</button>
                      <button type="button" data-action="sq-rec" data-res="recommend_rejected" data-id="${r.id}" class="py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold">Rekomendasi: tolak</button>
                      <button type="button" data-action="sq-revise" data-id="${r.id}" class="col-span-2 py-2 rounded-xl bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[11px] font-extrabold">Kembalikan untuk diperbaiki</button>
                      <button type="button" data-action="sq-decide" data-res="verified" data-id="${r.id}" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">Putuskan: terverifikasi</button>
                      <button type="button" data-action="sq-decide" data-res="rejected" data-id="${r.id}" class="py-2 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">Putuskan: ditolak</button>
+                     <button type="button" data-action="sq-forum" data-id="${r.id}" class="py-2 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 text-[11px] font-extrabold">Buka forum (isi catatan = pertanyaan)</button>
+                     <button type="button" data-action="sq-conflict" data-id="${r.id}" class="py-2 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold">Nyatakan benturan kepentingan</button>
                    </div>`;
             return `<article class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2">
                 <div class="flex items-start justify-between gap-2"><span class="text-xs font-extrabold ${st[1]}">${escapeHtml(st[0])}</span>
@@ -2391,8 +2443,13 @@
                     } else if (kind === 'revise') r = await client.rpc('return_for_revision', { p_report_id: id, p_reason: reason });
                     else if (kind === 'decide') {
                         if (res !== 'verified' && res !== 'rejected') return;
-                        r = await client.rpc('decide_report', { p_report_id: id, p_decision: res, p_reason: reason, p_forum_id: null });
-                    } else return;
+                        const fEl = document.getElementById('sq-forum-' + id);
+                        const fid = fEl ? fEl.value.trim() : '';
+                        if (fid && !UUID_RE.test(fid)) { sqWarn('Format ID forum tidak valid.', 'sq-forum-' + id); return; }
+                        r = await client.rpc('decide_report', { p_report_id: id, p_decision: res, p_reason: reason, p_forum_id: fid || null });
+                    } else if (kind === 'forum') r = await client.rpc('open_forum', { p_report_id: id, p_question: reason });
+                    else if (kind === 'conflict') r = await client.rpc('declare_conflict', { p_report_id: id, p_reason: reason });
+                    else return;
                 }
                 if (r.error) throw r.error;
                 showToast('Tersimpan.', 'success');
@@ -2412,6 +2469,275 @@
                 state.reports = state.reports.filter(r => r.fromServer);
                 if (state.reports.length !== before) saveReports();
             } catch (e) { }
+        }
+
+        // ==========================================
+        // 1e. FASE 3: perbaikan laporan, penarikan, keberatan, sanksi/banding (pengguna);
+        //     konsol moderasi staf (keberatan, penarikan, forum, sanksi, banding). Hak akses dijaga server (RLS/RPC).
+        // ==========================================
+        // ---- perbaikan / lanjutkan draf ----
+        function rpSetSelectValue(id, v) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (![...el.options].some(o => o.value === v)) el.add(new Option(v, v));
+            el.value = v;
+        }
+        async function rpStartEdit(id) {
+            if (!UUID_RE.test(id) || !ACC.user) return;
+            try {
+                const client = await sbGetClient();
+                const r = await client.from('reports')
+                    .select('id,status,region,district,location_general,incident_type,story,incident_at,lat,lng,app_name,loss_amount')
+                    .eq('id', id).eq('user_id', ACC.user.id).single();
+                if (r.error || !r.data) throw (r.error || new Error('report_not_found'));
+                const row = r.data;
+                if (row.status !== 'draft' && row.status !== 'needs_revision') { showToast('Laporan ini tidak bisa diubah lagi.', 'warning'); return; }
+                const ev = await client.from('evidences').select('id').eq('report_id', id).eq('evidence_type', 'EV-01').limit(1);
+                if (ev.error) throw ev.error;
+                resetReportForm();
+                RP.draftId = id; RP.editing = true; RP.evId = (ev.data && ev.data[0] && ev.data[0].id) || null; RP.evDone = !!RP.evId;
+                navigateTo('#/lapor');
+                rpApplyMode();
+                const radio = [...document.querySelectorAll('input[name="rep-app"]')].find(x => x.value === row.app_name);
+                if (radio) radio.checked = true;
+                rpSetSelectValue('rep-kecamatan', row.district || '');
+                rpSetSelectValue('rep-service', row.incident_type || '');
+                document.getElementById('rep-location').value = row.location_general || '';
+                document.getElementById('rep-loss').value = row.loss_amount ? String(row.loss_amount) : '';
+                document.getElementById('rep-modus').value = row.story || '';
+                if (row.incident_at) document.getElementById('rep-incident-at').value = rpLocalInputValue(new Date(row.incident_at));
+                state.pendingMapCoords = (row.lat != null && row.lng != null) ? { lat: Number(row.lat), lng: Number(row.lng) } : null;
+                renderCoordsDisplay();
+                document.getElementById('rep-consent').checked = false;
+                rpApplyMode();
+                const banner = document.getElementById('rep-edit-banner');
+                if (banner) document.getElementById('rep-edit-text').textContent = row.status === 'needs_revision'
+                    ? 'Memperbaiki laporan yang dikembalikan pemeriksa (lihat alasannya di Riwayat). Foto lama dipakai kecuali Anda memilih foto baru. Setelah dikirim, laporan diperiksa ulang.'
+                    : 'Melanjutkan draf yang belum terkirim. Foto yang sudah terunggah dipakai kecuali Anda memilih foto baru.';
+            } catch (err) { showToast(rpErrorText(err), 'warning'); }
+        }
+        function rpCancelEdit() { resetReportForm(); rpApplyMode(); navigateTo('#/laporan-saya'); }
+
+        // ---- penarikan laporan yang sedang diperiksa ----
+        async function rpWithdraw(id) {
+            if (!UUID_RE.test(id)) return;
+            const inp = document.getElementById('rp-cancel-reason-' + id);
+            const reason = inp ? inp.value.trim() : '';
+            if (!reason) { rpSetMsg('mine-msg', 'Alasan penarikan wajib diisi.'); showToast('Isi dulu alasan penarikan.', 'warning'); if (inp) inp.focus(); return; }
+            try {
+                const client = await sbGetClient();
+                const r = await client.rpc('request_withdrawal', { p_report_id: id, p_reason: reason });
+                if (r.error) throw r.error;
+                showToast('Permintaan penarikan dikirim ke moderator.', 'success');
+                rpLoadMine();
+            } catch (err) { rpSetMsg('mine-msg', rpErrorText(err)); showToast(rpErrorText(err), 'warning'); }
+        }
+
+        // ---- keberatan atas laporan terverifikasi (memakai modal koreksi yang ada) ----
+        function rpOpenObjection(reportId) {
+            if (!UUID_RE.test(String(reportId))) { showToast('Ini laporan lama dari Sheets. Hubungi admin lewat halaman Tentang.', 'info'); return; }
+            const gate = rpGate();
+            if (gate) { showToast(gate === 'login' ? 'Masuk dulu untuk mengajukan keberatan.' : 'Verifikasi email dulu.', 'warning'); navigateTo('#/akun'); return; }
+            const r = state.reports.find(x => x.id === reportId);
+            state.flagTarget = reportId;
+            document.getElementById('flag-title').lastChild.textContent = ' Ajukan keberatan';
+            document.getElementById('flag-target-text').textContent = r ? `Laporan: ${r.service} • ${r.location}` : '';
+            document.getElementById('flag-msg').value = '';
+            document.getElementById('flag-admin-link').classList.add('hidden');
+            document.getElementById('flag-modal').classList.remove('hidden');
+            refreshIcons();
+            document.getElementById('flag-reason').focus();
+        }
+        async function rpSubmitObjection(e) {
+            e.preventDefault();
+            const id = state.flagTarget;
+            if (!id || !UUID_RE.test(String(id))) return;
+            const reason = (clean(document.getElementById('flag-reason').value, 80) + ': ' + maskPhonesInText(clean(document.getElementById('flag-msg').value, 300))).replace(/: $/, '');
+            closeFlagModal();
+            try {
+                const client = await sbGetClient();
+                const r = await client.rpc('file_objection', { p_report_id: id, p_reason: reason });
+                if (r.error) throw r.error;
+                showToast('Keberatan terkirim. Moderator akan memeriksanya; laporan tetap tampil selama diperiksa.', 'success');
+            } catch (err) { showToast(rpErrorText(err), 'warning'); }
+        }
+
+        // ---- sanksi saya dan banding ----
+        const SANCTION_LABEL = { warning: 'Peringatan', feature_restriction: 'Pembatasan fitur', temporary_suspension: 'Penangguhan sementara', permanent_ban: 'Blokir permanen' };
+        async function rpLoadMySanctions() {
+            const box = document.getElementById('acc-sanctions');
+            if (!box) return;
+            box.classList.add('hidden'); box.innerHTML = '';
+            if (!ACC.user || !SB.configured) return;
+            try {
+                const client = await sbGetClient();
+                const s = await client.from('sanctions').select('id,sanction_type,reason,status,starts_at,ends_at').eq('user_id', ACC.user.id).order('created_at', { ascending: false }).limit(20);
+                if (s.error || !s.data || !s.data.length) return;
+                const ap = await client.from('appeals').select('id,sanction_id,status,decision_reason').eq('user_id', ACC.user.id);
+                const appeals = (ap.error || !ap.data) ? [] : ap.data;
+                box.innerHTML = '<p class="text-[11px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">Sanksi pada akun Anda</p>' + s.data.filter(x => UUID_RE.test(String(x.id))).map(x => {
+                    const mine = appeals.filter(a => a.sanction_id === x.id);
+                    const open = mine.find(a => a.status === 'open' || a.status === 'under_review');
+                    const canAppeal = (x.status === 'active' || x.status === 'suspended') && !open;
+                    return `<div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-1.5">
+                        <p class="text-xs font-extrabold text-slate-900 dark:text-white">${escapeHtml(SANCTION_LABEL[x.sanction_type] || x.sanction_type)} <span class="font-bold text-slate-500">(${escapeHtml(x.status)})</span></p>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(x.reason || '')}${x.ends_at ? ' • sampai ' + escapeHtml(rpFmtTime(x.ends_at)) : ''}</p>
+                        ${open ? '<p class="text-[11px] font-bold text-sky-600 dark:text-sky-400">Banding Anda sedang diproses.</p>' : ''}
+                        ${mine.filter(a => a.status === 'granted' || a.status === 'denied').map(a => `<p class="text-[11px] font-bold">Banding ${a.status === 'granted' ? 'dikabulkan' : 'ditolak'}: ${escapeHtml(a.decision_reason || '')}</p>`).join('')}
+                        ${canAppeal ? `<input type="text" id="acc-appeal-reason-${x.id}" maxlength="500" placeholder="Alasan banding (wajib)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs">
+                        <button type="button" data-action="acc-appeal" data-id="${x.id}" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Ajukan banding</button>` : ''}
+                    </div>`;
+                }).join('');
+                box.classList.remove('hidden');
+            } catch (e) { /* tidak mengganggu halaman Akun */ }
+        }
+        async function rpAppeal(id) {
+            if (!UUID_RE.test(id)) return;
+            const inp = document.getElementById('acc-appeal-reason-' + id);
+            const reason = inp ? inp.value.trim() : '';
+            if (!reason) { showToast('Isi dulu alasan banding.', 'warning'); if (inp) inp.focus(); return; }
+            try {
+                const client = await sbGetClient();
+                const r = await client.rpc('file_appeal', { p_sanction_id: id, p_reason: reason });
+                if (r.error) throw r.error;
+                showToast('Banding terkirim.', 'success');
+                rpLoadMySanctions();
+            } catch (err) { showToast(rpErrorText(err), 'warning'); }
+        }
+
+        // ---- konsol moderasi staf ----
+        const SX = { tab: 'queue', reg: {} };
+        const SX_TABS = [['queue', 'Antrean'], ['objections', 'Keberatan'], ['withdrawals', 'Penarikan'], ['forums', 'Forum'], ['sanctions', 'Sanksi'], ['appeals', 'Banding']];
+        const SX_INPUT = 'w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm';
+        const SX_LBL = 'block text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1';
+        function sxFieldId(key, name) { return 'sx-' + key.replace(/[^a-zA-Z0-9-]/g, '_') + '-' + name; }
+        function sxIso(v) { const d = v ? new Date(v) : null; return d && Number.isFinite(d.getTime()) ? d.toISOString() : null; }
+        function sxCard(kind, id, headHtml, fields, actions) {
+            const key = kind + ':' + id;
+            SX.reg[key] = { fields, actions };
+            const fh = fields.map(f => {
+                const fid = sxFieldId(key, f.name);
+                const lab = `<label class="${SX_LBL}" for="${fid}">${escapeHtml(f.label)}${f.req ? ' *' : ''}</label>`;
+                if (f.type === 'textarea') return lab + `<textarea id="${fid}" rows="2" maxlength="1000" class="${SX_INPUT}"></textarea>`;
+                if (f.type === 'select') return lab + `<select id="${fid}" class="${SX_INPUT}">${f.options.map(o => `<option value="${escapeHtml(o[0])}">${escapeHtml(o[1])}</option>`).join('')}</select>`;
+                return lab + `<input type="${f.type === 'datetime' ? 'datetime-local' : 'text'}" id="${fid}" maxlength="200" class="${SX_INPUT}">`;
+            }).join('');
+            const ah = actions.map((a, i) => `<button type="button" data-action="sx-do" data-key="${escapeHtml(key)}" data-i="${i}" class="py-2 px-2 rounded-xl text-[11px] font-extrabold ${a.cls || 'bg-slate-200/80 dark:bg-slate-700 text-slate-800 dark:text-slate-100'}${a.wide ? ' col-span-2' : ''}">${escapeHtml(a.label)}</button>`).join('');
+            return `<article class="rounded-[20px] bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2">${headHtml}${fh}<div class="grid grid-cols-2 gap-2 pt-1">${ah}</div></article>`;
+        }
+        const sxHead = (status, when, title, body) => `<div class="flex items-start justify-between gap-2"><span class="text-xs font-extrabold text-sky-600 dark:text-sky-400">${escapeHtml(status)}</span><span class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(rpFmtTime(when))}</span></div>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(title)}</p>${body ? `<p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(body)}</p>` : ''}`;
+        const OK = 'bg-emerald-600 text-white', NO = 'bg-rose-600 text-white', MID = 'bg-orange-500/15 text-orange-700 dark:text-orange-300', BLUE = 'bg-sky-600 text-white';
+
+        function sqTab(tab) {
+            if (!SX_TABS.some(t => t[0] === tab)) return;
+            SX.tab = tab;
+            document.querySelectorAll('#staff-tabs [data-tab]').forEach(b => {
+                const on = b.dataset.tab === tab;
+                b.classList.toggle('bg-violet-600', on); b.classList.toggle('text-white', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            sqLoad();
+        }
+        async function sxLoadTab(tab, client) {
+            const list = document.getElementById('staff-list');
+            const empty = (t) => { rpSetMsg('staff-msg', t, 'ok'); };
+            let r, html = '';
+            if (tab === 'objections') {
+                r = await client.from('objections').select('id,report_id,reason,status,review_notes,created_at').in('status', ['open', 'under_review']).order('created_at', { ascending: true }).limit(50);
+                if (r.error) throw r.error;
+                html = r.data.filter(x => UUID_RE.test(String(x.id))).map(o => sxCard('obj', o.id,
+                    sxHead(o.status === 'open' ? 'Keberatan baru' : 'Sedang diperiksa', o.created_at, 'Keberatan atas laporan ' + String(o.report_id).slice(0, 8), o.reason + (o.review_notes ? '\nCatatan: ' + o.review_notes : '')),
+                    [{ name: 'note', label: 'Catatan pemeriksa (verifier)', type: 'textarea' }, { name: 'reason', label: 'Alasan keputusan (moderator)', type: 'textarea' }],
+                    [{ label: 'Simpan catatan', rpc: 'add_objection_notes', req: ['note'], args: v => ({ p_objection_id: o.id, p_notes: v.note }) },
+                     { label: 'Tolak keberatan', cls: OK, rpc: 'decide_objection', req: ['reason'], args: v => ({ p_objection_id: o.id, p_outcome: 'reject_objection', p_reason: v.reason }) },
+                     { label: 'Periksa ulang laporan', cls: MID, rpc: 'decide_objection', req: ['reason'], args: v => ({ p_objection_id: o.id, p_outcome: 'reopen', p_reason: v.reason }) },
+                     { label: 'Tolak laporan', cls: NO, rpc: 'decide_objection', req: ['reason'], args: v => ({ p_objection_id: o.id, p_outcome: 'reject_report', p_reason: v.reason }) }])).join('');
+                empty(html ? '' : 'Tidak ada keberatan terbuka.');
+            } else if (tab === 'withdrawals') {
+                r = await client.from('withdrawal_requests').select('id,report_id,reason,status,created_at').eq('status', 'open').order('created_at', { ascending: true }).limit(50);
+                if (r.error) throw r.error;
+                html = r.data.filter(x => UUID_RE.test(String(x.id))).map(w => sxCard('wd', w.id,
+                    sxHead('Permintaan penarikan', w.created_at, 'Laporan ' + String(w.report_id).slice(0, 8), w.reason),
+                    [{ name: 'reason', label: 'Alasan keputusan', type: 'textarea', req: true }],
+                    [{ label: 'Setujui penarikan', cls: OK, rpc: 'decide_withdrawal', req: ['reason'], args: v => ({ p_request_id: w.id, p_approve: true, p_reason: v.reason }) },
+                     { label: 'Tolak penarikan', cls: NO, rpc: 'decide_withdrawal', req: ['reason'], args: v => ({ p_request_id: w.id, p_approve: false, p_reason: v.reason }) }])).join('');
+                empty(html ? '' : 'Tidak ada permintaan penarikan.');
+            } else if (tab === 'forums') {
+                r = await client.from('decision_forums').select('id,report_id,question,status,decision,created_at').in('status', ['open', 'tied']).order('created_at', { ascending: true }).limit(50);
+                if (r.error) throw r.error;
+                html = r.data.filter(x => UUID_RE.test(String(x.id))).map(f => {
+                    const acts = [
+                        { label: 'Suara: setuju', cls: OK, rpc: 'cast_vote', args: v => ({ p_forum_id: f.id, p_vote: 'approve', p_reason: v.vreason || null }) },
+                        { label: 'Suara: tolak', cls: NO, rpc: 'cast_vote', args: v => ({ p_forum_id: f.id, p_vote: 'reject', p_reason: v.vreason || null }) },
+                        { label: 'Suara: abstain', rpc: 'cast_vote', args: v => ({ p_forum_id: f.id, p_vote: 'abstain', p_reason: v.vreason || null }) },
+                        { label: 'Tambah peserta', rpc: 'add_forum_participant', req: ['participant'], uuid: ['participant'], args: v => ({ p_forum_id: f.id, p_user_id: v.participant }) },
+                        { label: 'Tutup forum', cls: BLUE, wide: true, rpc: 'close_forum', args: () => ({ p_forum_id: f.id }) }];
+                    if (f.status === 'tied') acts.push(
+                        { label: 'Putus seri: setuju', cls: OK, rpc: 'resolve_tie', req: ['minutes'], args: v => ({ p_forum_id: f.id, p_decision: 'approve', p_minutes: v.minutes }) },
+                        { label: 'Putus seri: tolak', cls: NO, rpc: 'resolve_tie', req: ['minutes'], args: v => ({ p_forum_id: f.id, p_decision: 'reject', p_minutes: v.minutes }) });
+                    return sxCard('fr', f.id, sxHead(f.status === 'tied' ? 'Seri (Admin Utama memutus)' : 'Forum terbuka', f.created_at, 'Laporan ' + String(f.report_id).slice(0, 8) + ' • ID forum ' + f.id, f.question),
+                        [{ name: 'vreason', label: 'Alasan suara (opsional)', type: 'textarea' }, { name: 'participant', label: 'ID akun peserta baru (petugas aktif)', type: 'text' }, { name: 'minutes', label: 'Berita acara (untuk memutus seri)', type: 'textarea' }], acts);
+                }).join('');
+                empty(html ? '' : 'Tidak ada forum terbuka.');
+            } else if (tab === 'sanctions') {
+                r = await client.from('sanctions').select('id,user_id,sanction_type,reason,status,ends_at,created_at').in('status', ['proposed', 'active', 'suspended']).order('created_at', { ascending: false }).limit(50);
+                if (r.error) throw r.error;
+                const form = sxCard('sanc-new', 'new', '<p class="text-sm font-extrabold text-slate-900 dark:text-white">Jatuhkan atau usulkan sanksi</p>',
+                    [{ name: 'user', label: 'ID akun yang disanksi', type: 'text', req: true },
+                     { name: 'type', label: 'Jenis', type: 'select', options: [['warning', 'Peringatan'], ['feature_restriction', 'Pembatasan fitur (butuh tanggal akhir)'], ['temporary_suspension', 'Penangguhan sementara (butuh tanggal akhir)'], ['permanent_ban', 'Blokir permanen (diusulkan, disetujui Admin Utama)']] },
+                     { name: 'reason', label: 'Alasan', type: 'textarea', req: true },
+                     { name: 'ends', label: 'Berakhir pada', type: 'datetime' },
+                     { name: 'report', label: 'ID laporan terkait (opsional)', type: 'text' },
+                     { name: 'forum', label: 'ID forum terkait (opsional)', type: 'text' }],
+                    [{ label: 'Simpan sanksi', cls: BLUE, wide: true, rpc: 'impose_sanction', req: ['user', 'reason'], uuid: ['user', 'report', 'forum'],
+                       check: v => ((v.type === 'feature_restriction' || v.type === 'temporary_suspension') && !sxIso(v.ends)) ? 'Jenis ini butuh tanggal berakhir.' : null,
+                       rpcFor: v => v.type === 'permanent_ban' ? 'propose_permanent_ban' : 'impose_sanction',
+                       args: v => v.type === 'permanent_ban'
+                           ? { p_user_id: v.user, p_reason: v.reason, p_report_id: v.report || null, p_forum_id: v.forum || null }
+                           : { p_user_id: v.user, p_type: v.type, p_reason: v.reason, p_ends_at: sxIso(v.ends), p_report_id: v.report || null, p_forum_id: v.forum || null } }]);
+                html = form + r.data.filter(x => UUID_RE.test(String(x.id))).map(s => sxCard('sanc', s.id,
+                    sxHead(s.status === 'proposed' ? 'Usulan (menunggu persetujuan)' : s.status, s.created_at, (SANCTION_LABEL[s.sanction_type] || s.sanction_type) + ' • akun ' + String(s.user_id).slice(0, 8), s.reason),
+                    [{ name: 'reason', label: 'Alasan', type: 'textarea' }],
+                    s.status === 'proposed'
+                        ? [{ label: 'Setujui blokir', cls: OK, rpc: 'approve_permanent_ban', args: () => ({ p_sanction_id: s.id }) },
+                           { label: 'Tolak usulan', cls: NO, rpc: 'reject_permanent_ban', req: ['reason'], args: v => ({ p_sanction_id: s.id, p_reason: v.reason }) }]
+                        : [{ label: 'Tangguhkan sanksi', cls: MID, wide: true, rpc: 'suspend_sanction', req: ['reason'], args: v => ({ p_sanction_id: s.id, p_reason: v.reason }) }])).join('');
+                empty('');
+            } else if (tab === 'appeals') {
+                r = await client.from('appeals').select('id,sanction_id,reason,status,verifier_reviewer_id,verifier_recommendation,verifier_notes,created_at').in('status', ['open', 'under_review']).order('created_at', { ascending: true }).limit(50);
+                if (r.error) throw r.error;
+                html = r.data.filter(x => UUID_RE.test(String(x.id))).map(a => sxCard('ap', a.id,
+                    sxHead(a.status === 'open' ? 'Banding baru' : 'Sedang ditinjau', a.created_at, 'Banding atas sanksi ' + String(a.sanction_id).slice(0, 8), a.reason + (a.verifier_recommendation ? '\nRekomendasi verifier: ' + (a.verifier_recommendation === 'grant' ? 'kabulkan' : 'tolak') + (a.verifier_notes ? ' — ' + a.verifier_notes : '') : '')),
+                    [{ name: 'verifier', label: 'ID akun verifier peninjau (Admin Utama)', type: 'text' }, { name: 'notes', label: 'Catatan rekomendasi (verifier)', type: 'textarea' }, { name: 'reason', label: 'Alasan keputusan (Admin Utama)', type: 'textarea' }],
+                    [{ label: 'Tugaskan peninjau', rpc: 'assign_appeal_reviewer', wide: true, req: ['verifier'], uuid: ['verifier'], args: v => ({ p_appeal_id: a.id, p_verifier_id: v.verifier }) },
+                     { label: 'Rekomendasi: kabulkan', cls: OK, rpc: 'recommend_appeal', req: ['notes'], args: v => ({ p_appeal_id: a.id, p_recommendation: 'grant', p_notes: v.notes }) },
+                     { label: 'Rekomendasi: tolak', cls: NO, rpc: 'recommend_appeal', req: ['notes'], args: v => ({ p_appeal_id: a.id, p_recommendation: 'deny', p_notes: v.notes }) },
+                     { label: 'Putuskan: kabulkan', cls: OK, rpc: 'decide_appeal', req: ['reason'], args: v => ({ p_appeal_id: a.id, p_grant: true, p_reason: v.reason }) },
+                     { label: 'Putuskan: tolak', cls: NO, rpc: 'decide_appeal', req: ['reason'], args: v => ({ p_appeal_id: a.id, p_grant: false, p_reason: v.reason }) }])).join('');
+                empty(html ? '' : 'Tidak ada banding terbuka.');
+            }
+            list.innerHTML = html;
+        }
+        async function sxDo(key, i) {
+            const reg = SX.reg[key], a = reg && reg.actions[i];
+            if (!a) return;
+            const v = {};
+            for (const f of reg.fields) { const el = document.getElementById(sxFieldId(key, f.name)); v[f.name] = el ? el.value.trim() : ''; }
+            for (const name of (a.req || [])) {
+                if (!v[name]) { const f = reg.fields.find(x => x.name === name); sqWarn('Isi dulu: ' + (f ? f.label : name) + '.', sxFieldId(key, name)); return; }
+            }
+            for (const name of (a.uuid || [])) {
+                if (v[name] && !UUID_RE.test(v[name])) { sqWarn('Format ID tidak valid. Salin ID lengkap (contoh: 11111111-2222-4333-8444-555555555555).', sxFieldId(key, name)); return; }
+            }
+            if (a.check) { const m = a.check(v); if (m) { sqWarn(m); return; } }
+            try {
+                const client = await sbGetClient();
+                const r = await client.rpc(a.rpcFor ? a.rpcFor(v) : a.rpc, a.args(v));
+                if (r.error) throw r.error;
+                showToast('Tersimpan.', 'success');
+                sqLoad();
+            } catch (err) { sqWarn(rpErrorText(err) + (err && err.message ? ' [' + String(err.message).slice(0, 120) + ']' : '')); }
         }
 
         // ==========================================
@@ -2722,6 +3048,13 @@
             if (a === 'flag') openFlagModal(safeId(el.dataset.id));
             else if (a === 'delete-mine') deleteMyReport(safeId(el.dataset.id));
             else if (a === 'rp-history') rpHistory(String(el.dataset.id || ''));
+            else if (a === 'rp-edit') rpStartEdit(String(el.dataset.id || ''));
+            else if (a === 'rp-withdraw-do') rpWithdraw(String(el.dataset.id || ''));
+            else if (a === 'acc-appeal') rpAppeal(String(el.dataset.id || ''));
+            else if (a === 'sq-tab') sqTab(String(el.dataset.tab || ''));
+            else if (a === 'sx-do') sxDo(String(el.dataset.key || ''), Number(el.dataset.i));
+            else if (a === 'sq-forum') sqAct('forum', String(el.dataset.id || ''));
+            else if (a === 'sq-conflict') sqAct('conflict', String(el.dataset.id || ''));
             else if (a === 'rp-cancel-open') { const b = document.getElementById('rp-cancel-' + String(el.dataset.id || '')); if (b) b.classList.toggle('hidden'); }
             else if (a === 'rp-cancel-do') rpCancel(String(el.dataset.id || ''));
             else if (a === 'sq-start') sqAct('start', String(el.dataset.id || ''));
@@ -2757,7 +3090,7 @@
         }
 
         function openFlagModal(reportId) {
-            if (SB.configured) { showToast('Pengajuan koreksi lewat situs belum tersedia di versi baru. Hubungi admin lewat halaman Tentang.', 'info'); return; }
+            if (SB.configured) { rpOpenObjection(reportId); return; }
             const r = state.reports.find(x => x.id === reportId);
             if (!r) return;
             state.flagTarget = reportId;
@@ -2774,6 +3107,7 @@
         }
         function closeFlagModal() { document.getElementById('flag-modal').classList.add('hidden'); state.flagTarget = null; }
         function handleFlagSubmit(e) {
+            if (SB.configured) { rpSubmitObjection(e); return; }
             e.preventDefault();
             const id = state.flagTarget;
             if (!id) return;

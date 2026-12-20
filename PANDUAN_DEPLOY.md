@@ -86,10 +86,25 @@ Berlaku hanya bila `config.js` lengkap (mode Supabase). Tanpa `config.js`, alur 
 
 **Pembersihan jalur lama (2D, mode Supabase):** `rof_mine`, `rof_photos`, `rof_rate` dihapus; antrean `lapor`/`hapus`/`koreksi` dibuang (antrean `tambah_panti` tetap); laporan lokal yang belum ada di server tidak ditampilkan; pengajuan koreksi lewat situs ditutup sementara. Feed lama dari Sheets tetap tampil (hanya baca).
 
-**Batas yang diketahui:** perbaikan laporan berstatus *Perlu perbaikan* belum bisa dilakukan lewat situs; jenis bukti EV-02..EV-06 belum ada (daftar kategori SRS BR-62 belum saya terima); forum keputusan, sanksi/banding, dan direktori panti di Supabase belum ada di antarmuka; file foto yatim (unggah sukses tetapi pendaftaran gagal lalu foto diganti) tetap di bucket privat.
+**Batas yang diketahui:** jenis bukti EV-02..EV-06 belum ada (nama dan aturannya dari SRS BR-62 belum saya terima, jadi tidak saya karang); direktori panti di Supabase belum ada (belum ada tabel maupun ketentuan SRS untuk itu); file foto yatim (terunggah tetapi tidak pernah terdaftar) tetap di bucket privat.
 
-## Status saat ini (Fase 0, 2A-2E)
-Frontend membaca feed dari Supabase, punya Akun, pelaporan dengan unggah bukti, Laporan saya, dan antrean staf minimal bila `config.js` lengkap; panti dan admin PIN masih lewat Apps Script. Mode lokal dan Google Apps Script masih berjalan, dengan perubahan:
+## Fase 3: perbaikan laporan, keberatan, penarikan, sanksi/banding, moderasi
+Semua memakai RPC yang sudah ada di migrasi 0003-0009; tidak ada migrasi baru. Berlaku hanya di mode Supabase.
+
+**Pengguna**
+- **Laporan saya:** *Lanjutkan draf* (draf) dan *Perbaiki laporan* (status Perlu perbaikan) membuka form terisi data dari server. Foto lama dipakai kecuali memilih foto baru (foto baru: unggah, lalu `replace_evidence_version`, versi lama tetap tersimpan). *Tarik laporan* (status Sedang diperiksa) mengirim `request_withdrawal` dengan alasan; moderator memutuskan. *Batalkan* tetap untuk draf dan menunggu.
+- **Keberatan:** tombol koreksi pada laporan terverifikasi dari Supabase kini membuka *Ajukan keberatan* (`file_objection`; wajib masuk dan email terverifikasi; laporan tetap tampil selama diperiksa). Laporan lama dari Sheets: hubungi admin.
+- **Sanksi pada akun** tampil di halaman Akun dengan tombol *Ajukan banding* (`file_appeal`) dan status banding.
+
+**Staf** (`#/antrean`, enam tab; hak akses tetap dijaga server, pesan penolakan server ditampilkan)
+- *Antrean:* seperti sebelumnya, ditambah kolom ID forum (keputusan lewat forum), *Buka forum* (isi catatan = pertanyaan), dan *Nyatakan benturan kepentingan*.
+- *Keberatan* (catatan verifier; keputusan moderator: tolak keberatan, periksa ulang laporan, tolak laporan), *Penarikan* (setujui/tolak), *Forum* (suara setuju/tolak/abstain, tambah peserta, tutup forum, putus seri oleh Admin Utama), *Sanksi* (jatuhkan peringatan/pembatasan/penangguhan; blokir permanen hanya diusulkan lalu disetujui Admin Utama; tangguhkan), *Banding* (tugaskan peninjau, rekomendasi verifier, keputusan Admin Utama).
+- ID akun/forum/laporan yang diminta formulir harus ditempel lengkap (UUID); belum ada pemilih nama.
+
+**Catatan jujur:** UI ini diuji dengan database tiruan (argumen RPC dicocokkan dengan tanda tangan fungsi di migrasi), belum dijalankan terhadap Supabase asli. Alur forum dan sanksi membutuhkan beberapa akun staf; uji dengan akun cadangan.
+
+## Status saat ini (Fase 0, 2A-2E, 3)
+Frontend membaca feed dari Supabase, punya Akun, pelaporan dengan unggah bukti, Laporan saya (termasuk perbaikan dan penarikan), keberatan, sanksi/banding, dan konsol moderasi staf bila `config.js` lengkap; panti dan admin PIN masih lewat Apps Script. Mode lokal dan Google Apps Script masih berjalan, dengan perubahan:
 - Hanya laporan berstatus **Terverifikasi** yang tampil di feed, statistik, dan peta.
 - Laporan tanpa GPS/pin tidak muncul di peta (koordinat tidak lagi diacak).
 - Tombol "Valid (+1)" anonim dihapus.
